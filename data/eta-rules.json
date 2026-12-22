@@ -1,0 +1,19 @@
+{
+  "schemes": {
+    "USA": { "since": "2009-01-12", "name": "ESTA", "sourceUrl": "https://www.govinfo.gov/content/pkg/FR-2008-11-13/html/E8-26997.htm" },
+    "CAN": { "since": "2016-03-15", "name": "eTA", "sourceUrl": "https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/operational-bulletins-manuals/updates/2016-03-15.html" },
+    "AUS": { "since": "2008-10-27", "name": "ETA and eVisitor", "sourceUrl": "https://www.legislation.gov.au/F2008L04492/asmade/2008-12-01/text/original/epub/OEBPS/document_1/document_1.html" },
+    "NZL": { "since": "2019-10-01", "name": "NZeTA", "sourceUrl": "https://gazette.govt.nz/notice/id/2019-go4581" },
+    "KOR": { "since": "2021-09-01", "name": "K-ETA", "sourceUrl": "https://isr.mofa.go.kr/il-en/brd/m_23222/view.do?seq=21" },
+    "GBR": { "since": "2014-01-01", "name": "Electronic visa waiver, then ETA", "sourceUrl": "https://www.gov.uk/government/news/uk-opens-electronic-travel-authorisation-scheme" },
+    "KEN": { "since": "2024-01-01", "name": "eTA", "sourceUrl": "https://mzv.gov.cz/nairobi/en/visas_and_consular_information/eta_entry_system_in_force_since_1.html" },
+    "LKA": { "since": "2012-01-01", "name": "ETA", "sourceUrl": "https://www.dailymirror.lk/print/breaking-news/govt-to-introduce-eta/108-13808" },
+    "MEX": { "since": "2012-01-01", "name": "SAE" },
+    "MAR": { "since": "2018-11-01", "name": "AEVM", "sourceUrl": "https://en.yabiladi.com/articles/details/70492/malian-guinean-congolese-nationals-enter.html" },
+    "HKG": { "since": "2017-01-23", "name": "Pre-arrival registration", "sourceUrl": "https://www.immd.gov.hk/eng/press/press-releases/20170122.html" }
+  },
+  "notAnEta": ["CIV", "IND", "PAK", "PNG"],
+  "needsAnotherVisa": {
+    "TWN": { "name": "Travel Authorization Certificate", "passports": ["IDN", "IND", "KHM", "LAO", "MMR", "VNM"], "sourceUrl": "https://www.boca.gov.tw/cp-220-1885-b6ae7-2.html" }
+  }
+}

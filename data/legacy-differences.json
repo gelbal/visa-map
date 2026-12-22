@@ -1,0 +1,13 @@
+[
+  { "iso3": "NRU", "cause": "error", "note": "The 2014 file lets everyone in. In March 2014 four countries were exempt and the rest needed a visa, some of them on arrival.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=599673793" },
+  { "iso3": "LKA", "cause": "definition", "note": "Sri Lanka asked for an ETA. The 2014 file counts that as a visa, the later series as no visa.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=618906590" },
+  { "iso3": "WSM", "cause": "definition", "note": "Everyone gets a permit on arrival. The 2014 file counts it as visa-free, the later series as a visa on arrival.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=605905301" },
+  { "iso3": "IDN", "cause": "policy", "note": "Fifteen countries were exempt in July 2014, and 168 by January 2018.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=617977648" },
+  { "iso3": "PLW", "cause": "definition", "note": "Visas on arrival for nearly everyone, counted as visa-free in 2014.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=605905089" },
+  { "iso3": "TUV", "cause": "definition", "note": "Visas on arrival for everyone, counted as visa-free in 2014.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=599674286" },
+  { "iso3": "SYC", "cause": "definition", "note": "A permit on arrival for everyone, counted as visa-free in 2014.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=599631647" },
+  { "iso3": "PHL", "cause": "error", "note": "The 2014 file admits two passports, those of Brazil and Israel. The Philippines had a long visa-free list by July 2014.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=617031928" },
+  { "iso3": "GMB", "cause": "error", "note": "The 2014 file admits nobody. In March 2014 the Gambia exempted 125 countries and territories.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=599633306" },
+  { "iso3": "DMA", "cause": "error", "note": "The 2014 file is right that nearly everyone could enter. The 2018 snapshot filed many of them under visa on arrival.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=606465062" },
+  { "iso3": "XKX", "cause": "error", "note": "The 2014 file lets everyone in, as Kosovo did until it introduced visas on 1 July 2013.", "sourceUrl": "https://en.wikipedia.org/w/index.php?oldid=618960104" }
+]

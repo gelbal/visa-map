@@ -1,0 +1,76 @@
+/* ABOUTME: Page-wide styles: the typeface, the neutral colours and defaults for text. */
+/* ABOUTME: Colours that carry meaning live in src/colour/palette.ts instead. */
+@font-face {
+  font-family: 'Overpass';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Overpass';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/overpass/files/overpass-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --ink: #16271c;
+  --paper: #fbfcfa;
+  --hover: #e4ebe3;
+  --quiet-ink: #4c5c51;
+  --line: #d5ddd5;
+  --band: #eef1ec;
+  /* The reader's passport, and nothing else. The same orange as in src/colour/palette.ts. */
+  --selected: #ff8412;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: 'Overpass', system-ui, sans-serif;
+  font-size: 112.5%;
+  line-height: 1.5;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.load-error {
+  position: fixed;
+  z-index: 6;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin: 0;
+  padding: 0.75rem clamp(1rem, 3.5vw, 3.25rem);
+  background: var(--ink);
+  color: var(--paper);
+  line-height: 1.35;
+}

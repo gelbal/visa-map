@@ -1,0 +1,837 @@
+[
+  {
+    "id": "peru-exempts-qatar",
+    "destination": "PER",
+    "passports": [
+      "QAT"
+    ],
+    "code": "F",
+    "effective": "2025-07-14",
+    "sourceTitle": "Ministry of Foreign Affairs of Qatar",
+    "sourceUrl": "https://mofa.gov.qa/en/qatar/latest-articles/latest-news/details/2025/07/14/qatari-citizens-exempt-from-entry-visas-to-peru",
+    "reason": "Exempt for up to 183 days."
+  },
+  {
+    "id": "iran-ends-exemption-for-india",
+    "destination": "IRN",
+    "passports": [
+      "IND"
+    ],
+    "code": "E",
+    "effective": "2025-11-22",
+    "sourceTitle": "Gulf News",
+    "sourceUrl": "https://gulfnews.com/world/asia/india/urgent-travel-advisory-indians-lose-irans-visa-free-entry-from-november-22-heres-why-1.500350504",
+    "reason": "A visa must be obtained before travelling."
+  },
+  {
+    "id": "burkina-faso-bars-americans",
+    "destination": "BFA",
+    "passports": [
+      "USA"
+    ],
+    "code": "N",
+    "effective": "2025-12-31",
+    "sourceTitle": "BBC News",
+    "sourceUrl": "https://www.bbc.com/news/articles/cgrdjx1d1vjo",
+    "reason": "Announced in answer to the US entry ban."
+  },
+  {
+    "id": "mali-bars-americans",
+    "destination": "MLI",
+    "passports": [
+      "USA"
+    ],
+    "code": "N",
+    "effective": "2025-12-31",
+    "sourceTitle": "BBC News",
+    "sourceUrl": "https://www.bbc.com/news/articles/cgrdjx1d1vjo",
+    "reason": "Announced in answer to the US entry ban."
+  },
+  {
+    "id": "cabo-verde-suspends-visa-on-arrival",
+    "destination": "CPV",
+    "passports": [
+      "AFG",
+      "ARM",
+      "AZE",
+      "BDI",
+      "BGD",
+      "BHR",
+      "BLR",
+      "BOL",
+      "BRN",
+      "BTN",
+      "BWA",
+      "CAF",
+      "CHL",
+      "CMR",
+      "COD",
+      "COG",
+      "COL",
+      "COM",
+      "CRI",
+      "DJI",
+      "DMA",
+      "DOM",
+      "DZA",
+      "ECU",
+      "EGY",
+      "ERI",
+      "ETH",
+      "GAB",
+      "GTM",
+      "GUY",
+      "HND",
+      "HTI",
+      "IDN",
+      "IND",
+      "IRN",
+      "IRQ",
+      "JAM",
+      "JOR",
+      "KAZ",
+      "KGZ",
+      "KHM",
+      "KIR",
+      "LAO",
+      "LBN",
+      "LBY",
+      "LKA",
+      "LSO",
+      "MDG",
+      "MEX",
+      "MMR",
+      "MNG",
+      "MWI",
+      "NAM",
+      "NIC",
+      "NPL",
+      "NRU",
+      "OMN",
+      "PAK",
+      "PAN",
+      "PER",
+      "PHL",
+      "PLW",
+      "PNG",
+      "PRK",
+      "PRY",
+      "PSE",
+      "RWA",
+      "SDN",
+      "SLV",
+      "SOM",
+      "SSD",
+      "SUR",
+      "SWZ",
+      "SYR",
+      "TCD",
+      "TJK",
+      "TKM",
+      "TON",
+      "TTO",
+      "TUN",
+      "TUR",
+      "TUV",
+      "TWN",
+      "TZA",
+      "UGA",
+      "UZB",
+      "VEN",
+      "VNM",
+      "VUT",
+      "WSM",
+      "YEM",
+      "ZMB",
+      "ZWE"
+    ],
+    "code": "R",
+    "effective": "2026-01-01",
+    "sourceTitle": "VisasNews",
+    "sourceUrl": "https://visasnews.com/en/cape-verde-visa-on-arrival-suspended-for-citizens-of-96-countries/",
+    "reason": "Visa on arrival suspended for 96 countries and territories."
+  },
+  {
+    "id": "us-extends-entry-ban",
+    "destination": "USA",
+    "passports": [
+      "BFA",
+      "LAO",
+      "MLI",
+      "NER",
+      "PSE",
+      "SLE",
+      "SSD",
+      "SYR"
+    ],
+    "code": "N",
+    "effective": "2026-01-01",
+    "sourceTitle": "Federal Register 2025-23570",
+    "sourceUrl": "https://www.govinfo.gov/content/pkg/FR-2025-12-19/html/2025-23570.htm",
+    "reason": "Full suspension of entry, with listed exceptions."
+  },
+  {
+    "id": "uzbekistan-exempts-united-states",
+    "destination": "UZB",
+    "passports": [
+      "USA"
+    ],
+    "code": "F",
+    "effective": "2026-01-01",
+    "sourceTitle": "Decree UP-203 of the President of Uzbekistan",
+    "sourceUrl": "https://lex.uz/ru/docs/7807760",
+    "reason": "Exempt for 30 days."
+  },
+  {
+    "id": "turkiye-exempts-china",
+    "destination": "TUR",
+    "passports": [
+      "CHN"
+    ],
+    "code": "F",
+    "effective": "2026-01-02",
+    "sourceTitle": "Ministry of Foreign Affairs of Türkiye",
+    "sourceUrl": "https://www.mfa.gov.tr/visa-information-for-foreigners.en.mfa",
+    "reason": "Exempt for 90 days in any 180."
+  },
+  {
+    "id": "malawi-visa-for-china-and-russia",
+    "destination": "MWI",
+    "passports": [
+      "CHN",
+      "RUS"
+    ],
+    "code": "E",
+    "effective": "2026-01-03",
+    "sourceTitle": "VisasNews",
+    "sourceUrl": "https://visasnews.com/en/malawi-tightens-its-visa-exemption-policy/",
+    "reason": "Malawi returns to reciprocity."
+  },
+  {
+    "id": "malawi-reciprocal-exemptions",
+    "destination": "MWI",
+    "passports": [
+      "AGO",
+      "BEN",
+      "ECU",
+      "HTI",
+      "PHL",
+      "RWA",
+      "VUT"
+    ],
+    "code": "F",
+    "effective": "2026-01-03",
+    "sourceTitle": "Department of Tourism of Malawi",
+    "sourceUrl": "https://visitmalawi.mw/visas-immigration-and-customs/",
+    "reason": "Exempt under the immigration rules of January 2026."
+  },
+  {
+    "id": "belarus-exempts-laos",
+    "destination": "BLR",
+    "passports": [
+      "LAO"
+    ],
+    "code": "F",
+    "effective": "2026-01-15",
+    "sourceTitle": "Embassy of Belarus in Vietnam",
+    "sourceUrl": "https://vietnam.mfa.gov.by/en/embassy/news/aa17eb4f70c33738.html",
+    "reason": "Mutual exemption for 30 days."
+  },
+  {
+    "id": "laos-exempts-belarus",
+    "destination": "LAO",
+    "passports": [
+      "BLR"
+    ],
+    "code": "F",
+    "effective": "2026-01-15",
+    "sourceTitle": "Embassy of Belarus in Vietnam",
+    "sourceUrl": "https://vietnam.mfa.gov.by/en/embassy/news/aa17eb4f70c33738.html",
+    "reason": "Mutual exemption for 30 days."
+  },
+  {
+    "id": "philippines-exempts-china",
+    "destination": "PHL",
+    "passports": [
+      "CHN"
+    ],
+    "code": "F",
+    "effective": "2026-01-16",
+    "sourceTitle": "EY Tax News 2026-0545",
+    "sourceUrl": "https://taxnews.ey.com/news/2026-0545-philippines-announces-visa-free-entry-for-nationals-of-the-chinese-mainland",
+    "reason": "Exempt for 14 days."
+  },
+  {
+    "id": "colombia-exempts-mongolia",
+    "destination": "COL",
+    "passports": [
+      "MNG"
+    ],
+    "code": "F",
+    "effective": "2026-01-26",
+    "sourceTitle": "Ministry of Foreign Affairs of Colombia",
+    "sourceUrl": "https://cancilleria.gov.co/sala-de-prensa/noticias/colombia-y-mongolia-ponen-en-marcha-exencion-de-visado-para-estancias-cortas-desde-el-26-de-enero-de-2026",
+    "reason": "Mutual exemption for 90 days."
+  },
+  {
+    "id": "mongolia-exempts-colombia",
+    "destination": "MNG",
+    "passports": [
+      "COL"
+    ],
+    "code": "F",
+    "effective": "2026-01-26",
+    "sourceTitle": "Ministry of Foreign Affairs of Colombia",
+    "sourceUrl": "https://cancilleria.gov.co/sala-de-prensa/noticias/colombia-y-mongolia-ponen-en-marcha-exencion-de-visado-para-estancias-cortas-desde-el-26-de-enero-de-2026",
+    "reason": "Mutual exemption for 90 days."
+  },
+  {
+    "id": "russia-exempts-myanmar",
+    "destination": "RUS",
+    "passports": [
+      "MMR"
+    ],
+    "code": "F",
+    "effective": "2026-01-27",
+    "sourceTitle": "TASS, on the Russian foreign ministry",
+    "sourceUrl": "https://tass.com/economy/2073127",
+    "reason": "Mutual exemption for 30 days."
+  },
+  {
+    "id": "mexico-e-visa-for-brazil",
+    "destination": "MEX",
+    "passports": [
+      "BRA"
+    ],
+    "code": "E",
+    "effective": "2026-02-05",
+    "sourceTitle": "Fragomen",
+    "sourceUrl": "https://www.fragomen.com/insights/mexico-electronic-visitor-visa-reinstated-for-brazilian-nationals-traveling-by-air.html",
+    "reason": "E-visa restored for arrivals by air."
+  },
+  {
+    "id": "nicaragua-consulted-visa",
+    "destination": "NIC",
+    "passports": [
+      "AND",
+      "ARE",
+      "ATG",
+      "AZE",
+      "BDI",
+      "BEN",
+      "BFA",
+      "BHS",
+      "BRB",
+      "BTN",
+      "CAF",
+      "CIV",
+      "COL",
+      "COM",
+      "CPV",
+      "CUB",
+      "DJI",
+      "EGY",
+      "ETH",
+      "FJI",
+      "FSM",
+      "GAB",
+      "GEO",
+      "GHA",
+      "GIN",
+      "GMB",
+      "GNB",
+      "GNQ",
+      "GRD",
+      "GUY",
+      "IDN",
+      "ISL",
+      "JAM",
+      "JOR",
+      "KGZ",
+      "KHM",
+      "KIR",
+      "KNA",
+      "LCA",
+      "LIE",
+      "LSO",
+      "MAR",
+      "MCO",
+      "MDG",
+      "MDV",
+      "MEX",
+      "MHL",
+      "MKD",
+      "MMR",
+      "MNE",
+      "MOZ",
+      "MRT",
+      "MUS",
+      "MWI",
+      "NAM",
+      "NER",
+      "NRU",
+      "NZL",
+      "OMN",
+      "PER",
+      "PLW",
+      "PNG",
+      "PRK",
+      "RWA",
+      "SEN",
+      "SMR",
+      "SRB",
+      "STP",
+      "SUR",
+      "SWZ",
+      "SYC",
+      "TCD",
+      "TGO",
+      "THA",
+      "TJK",
+      "TKM",
+      "TON",
+      "TTO",
+      "TUN",
+      "TUV",
+      "TZA",
+      "UGA",
+      "UKR",
+      "UZB",
+      "VCT",
+      "VUT",
+      "WSM",
+      "ZMB",
+      "ZWE"
+    ],
+    "code": "R",
+    "effective": "2026-02-16",
+    "sourceTitle": "VisasNews, on Provision 002-2026",
+    "sourceUrl": "https://visasnews.com/en/nicaragua-overhauls-its-visa-policy/",
+    "reason": "A visa must be approved before departure."
+  },
+  {
+    "id": "nicaragua-visa-free-list",
+    "destination": "NIC",
+    "passports": [
+      "AGO",
+      "ALB",
+      "BOL",
+      "DMA",
+      "DOM",
+      "DZA",
+      "KAZ",
+      "MDA",
+      "PHL"
+    ],
+    "code": "F",
+    "effective": "2026-02-16",
+    "sourceTitle": "VisasNews, on Provision 002-2026",
+    "sourceUrl": "https://visasnews.com/en/nicaragua-overhauls-its-visa-policy/",
+    "reason": "One visa-free list replaces earlier rules."
+  },
+  {
+    "id": "china-exempts-canada-and-uk",
+    "destination": "CHN",
+    "passports": [
+      "CAN",
+      "GBR"
+    ],
+    "code": "F",
+    "effective": "2026-02-17",
+    "sourceTitle": "Ministry of Foreign Affairs of China",
+    "sourceUrl": "https://www.fmprc.gov.cn/eng/xw/fyrbt/fyrbt/202602/t20260215_11860467.html",
+    "reason": "Exempt for 30 days."
+  },
+  {
+    "id": "malawi-visa-on-arrival",
+    "destination": "MWI",
+    "passports": [
+      "ARE",
+      "AUS",
+      "BEL",
+      "BRN",
+      "CAN",
+      "COL",
+      "COM",
+      "CUB",
+      "CYP",
+      "DEU",
+      "FIN",
+      "FRA",
+      "GBR",
+      "GUY",
+      "IRL",
+      "ITA",
+      "MDV",
+      "MLT",
+      "NLD",
+      "NOR",
+      "NZL",
+      "PNG",
+      "POL",
+      "PRT",
+      "SLB",
+      "SLE",
+      "SWE",
+      "TON",
+      "USA",
+      "XKX"
+    ],
+    "code": "A",
+    "effective": "2026-02-24",
+    "sourceTitle": "Government of Malawi, list of Category Two countries",
+    "sourceUrl": "https://evisa.gov.mw/PDFs/CategoryTwoCountries.pdf",
+    "reason": "Not exempt since January 2026, and eligible for a visa on arrival."
+  },
+  {
+    "id": "malawi-visa-on-arrival-for-sri-lanka",
+    "destination": "MWI",
+    "passports": [
+      "LKA"
+    ],
+    "code": "A",
+    "effective": "2026-02-24",
+    "sourceTitle": "Government of Malawi, list of Category Two countries",
+    "sourceUrl": "https://evisa.gov.mw/PDFs/CategoryTwoCountries.pdf",
+    "reason": "No longer exempt. Listed both for a visa on arrival and for a visa in advance; the door is left open as the source had it."
+  },
+  {
+    "id": "uk-visa-for-nicaragua-and-saint-lucia",
+    "destination": "GBR",
+    "passports": [
+      "LCA",
+      "NIC"
+    ],
+    "code": "R",
+    "effective": "2026-03-05",
+    "sourceTitle": "UK Immigration Rules, visa national list",
+    "sourceUrl": "https://www.gov.uk/guidance/immigration-rules/immigration-rules-appendix-visitor-visa-national-list",
+    "reason": "Added to the visa national list."
+  },
+  {
+    "id": "turkiye-exempts-australia",
+    "destination": "TUR",
+    "passports": [
+      "AUS"
+    ],
+    "code": "F",
+    "effective": "2026-04-17",
+    "sourceTitle": "Resmî Gazete 33227, decision 11172",
+    "sourceUrl": "https://www.resmigazete.gov.tr/eskiler/2026/04/20260417-29.pdf",
+    "reason": "Exempt for 90 days in any 180."
+  },
+  {
+    "id": "azerbaijan-exempts-maldives",
+    "destination": "AZE",
+    "passports": [
+      "MDV"
+    ],
+    "code": "F",
+    "effective": "2026-04-29",
+    "sourceTitle": "Report.az, on the Ministry of Foreign Affairs of Azerbaijan",
+    "sourceUrl": "https://report.az/en/foreign-politics/azerbaijan-and-maldives-lift-visa-requirements",
+    "reason": "Mutual exemption."
+  },
+  {
+    "id": "maldives-exempts-azerbaijan",
+    "destination": "MDV",
+    "passports": [
+      "AZE"
+    ],
+    "code": "F",
+    "effective": "2026-04-29",
+    "sourceTitle": "Report.az, on the Ministry of Foreign Affairs of Azerbaijan",
+    "sourceUrl": "https://report.az/en/foreign-politics/azerbaijan-and-maldives-lift-visa-requirements",
+    "reason": "Mutual exemption."
+  },
+  {
+    "id": "iran-ends-exemption-for-lebanon",
+    "destination": "IRN",
+    "passports": [
+      "LBN"
+    ],
+    "code": "A",
+    "effective": "2026-05-04",
+    "sourceTitle": "The National",
+    "sourceUrl": "https://www.thenationalnews.com/news/mena/2026/05/04/iran-introduces-visa-on-arrival-for-lebanese-travellers-after-beirut-cancels-entry-deal/",
+    "reason": "The exemption is replaced by a visa on arrival."
+  },
+  {
+    "id": "brazil-exempts-china",
+    "destination": "BRA",
+    "passports": [
+      "CHN"
+    ],
+    "code": "F",
+    "effective": "2026-05-11",
+    "sourceTitle": "Ministry of Foreign Affairs of Brazil, treaty register",
+    "sourceUrl": "https://concordia.itamaraty.gov.br/detalhamento-acordo/13219",
+    "reason": "Exemption agreed until 31 December 2026."
+  },
+  {
+    "id": "russia-exempts-saudi-arabia",
+    "destination": "RUS",
+    "passports": [
+      "SAU"
+    ],
+    "code": "F",
+    "effective": "2026-05-11",
+    "sourceTitle": "Saudi Gazette",
+    "sourceUrl": "https://saudigazette.com.sa/article/661256/saudi-arabia/saudi-russian-visa-free-travel-agreement-enters-into-force",
+    "reason": "Mutual exemption for 90 days."
+  },
+  {
+    "id": "saudi-arabia-exempts-russia",
+    "destination": "SAU",
+    "passports": [
+      "RUS"
+    ],
+    "code": "F",
+    "effective": "2026-05-11",
+    "sourceTitle": "Saudi Gazette",
+    "sourceUrl": "https://saudigazette.com.sa/article/661256/saudi-arabia/saudi-russian-visa-free-travel-agreement-enters-into-force",
+    "reason": "Mutual exemption for 90 days."
+  },
+  {
+    "id": "togo-exempts-all-africans",
+    "destination": "TGO",
+    "passports": [
+      "AGO",
+      "BDI",
+      "BWA",
+      "CAF",
+      "CMR",
+      "COD",
+      "COG",
+      "COM",
+      "DJI",
+      "DZA",
+      "EGY",
+      "ERI",
+      "ETH",
+      "GAB",
+      "GNQ",
+      "KEN",
+      "LBY",
+      "LSO",
+      "MDG",
+      "MOZ",
+      "MRT",
+      "MUS",
+      "MWI",
+      "NAM",
+      "RWA",
+      "SDN",
+      "SOM",
+      "SSD",
+      "STP",
+      "SWZ",
+      "SYC",
+      "TCD",
+      "TUN",
+      "TZA",
+      "UGA",
+      "ZAF",
+      "ZMB",
+      "ZWE"
+    ],
+    "code": "F",
+    "effective": "2026-05-18",
+    "sourceTitle": "VisasNews",
+    "sourceUrl": "https://visasnews.com/en/togo-drops-visa-requirement-for-african-travelers/",
+    "reason": "All African nationals may stay 30 days without a visa."
+  },
+  {
+    "id": "libya-exempts-malaysia",
+    "destination": "LBY",
+    "passports": [
+      "MYS"
+    ],
+    "code": "F",
+    "effective": "2026-06-08",
+    "sourceTitle": "Libya Herald",
+    "sourceUrl": "https://libyaherald.com/2026/06/malaysian-nationals-to-be-exempt-from-the-need-to-obtain-an-entry-visa-into-libya-for-the-duration-of-30-days/",
+    "reason": "Exempt for 30 days (Decree 252 of 2026)."
+  },
+  {
+    "id": "ireland-visa-for-three-countries",
+    "destination": "IRL",
+    "passports": [
+      "KNA",
+      "LCA",
+      "NIC"
+    ],
+    "code": "R",
+    "effective": "2026-06-15",
+    "sourceTitle": "Irish Statute Book, S.I. 242 of 2026",
+    "sourceUrl": "https://www.irishstatutebook.ie/eli/2026/si/242/made/en/print",
+    "reason": "Moved to the list of nationalities that need a visa."
+  },
+  {
+    "id": "belarus-exempts-myanmar",
+    "destination": "BLR",
+    "passports": [
+      "MMR"
+    ],
+    "code": "F",
+    "effective": "2026-07-08",
+    "sourceTitle": "Embassy of Belarus in Vietnam",
+    "sourceUrl": "https://www.vietnam.mfa.gov.by/ru/embassy/news/b482c20157b3815f.html",
+    "reason": "Mutual exemption for 30 days."
+  },
+  {
+    "id": "myanmar-exempts-belarus",
+    "destination": "MMR",
+    "passports": [
+      "BLR"
+    ],
+    "code": "F",
+    "effective": "2026-07-08",
+    "sourceTitle": "Embassy of Belarus in Vietnam",
+    "sourceUrl": "https://www.vietnam.mfa.gov.by/ru/embassy/news/b482c20157b3815f.html",
+    "reason": "Mutual exemption for 30 days."
+  },
+  {
+    "id": "morocco-exempts-albania",
+    "destination": "MAR",
+    "passports": [
+      "ALB"
+    ],
+    "code": "F",
+    "effective": "2026-08-15",
+    "sourceTitle": "VisasNews, on the Ministry for Europe and Foreign Affairs of Albania",
+    "sourceUrl": "https://visasnews.com/en/morocco-albanians-to-be-visa-free-starting-august-15-2026/",
+    "reason": "Exempt for short stays."
+  },
+  {
+    "id": "thailand-ends-exemptions",
+    "destination": "THA",
+    "passports": [
+      "ALB",
+      "AND",
+      "ARM",
+      "BOL",
+      "COL",
+      "CRI",
+      "CUB",
+      "DMA",
+      "DOM",
+      "ECU",
+      "ETH",
+      "GTM",
+      "JAM",
+      "LKA",
+      "MAR",
+      "MCO",
+      "MEX",
+      "NAM",
+      "NRU",
+      "PAN",
+      "PNG",
+      "PRY",
+      "SLV",
+      "SMR",
+      "TON",
+      "TTO",
+      "TUN",
+      "URY",
+      "UZB",
+      "VEN",
+      "VUT",
+      "XKX"
+    ],
+    "code": "E",
+    "effective": "2026-09-15",
+    "sourceTitle": "VisasNews, on the Royal Gazette of 31 August 2026",
+    "sourceUrl": "https://visasnews.com/en/thailand-to-officially-cut-visa-free-stay-to-30-days-on-september-15-2026/",
+    "reason": "On none of the lists in force from 15 September 2026."
+  },
+  {
+    "id": "thailand-visa-free-lists",
+    "destination": "THA",
+    "passports": [
+      "KGZ",
+      "SYC"
+    ],
+    "code": "F",
+    "effective": "2026-09-15",
+    "sourceTitle": "VisasNews, on the Royal Gazette of 31 August 2026",
+    "sourceUrl": "https://visasnews.com/en/thailand-to-officially-cut-visa-free-stay-to-30-days-on-september-15-2026/",
+    "reason": "Shorter lists replace the 60-day scheme."
+  },
+  {
+    "id": "thailand-visa-on-arrival-list",
+    "destination": "THA",
+    "passports": [
+      "AZE"
+    ],
+    "code": "A",
+    "effective": "2026-09-15",
+    "sourceTitle": "VisasNews, on the Royal Gazette of 31 August 2026",
+    "sourceUrl": "https://visasnews.com/en/thailand-to-officially-cut-visa-free-stay-to-30-days-on-september-15-2026/",
+    "reason": "Visa on arrival is cut to three countries."
+  },
+  {
+    "id": "russia-exempts-vietnam",
+    "destination": "RUS",
+    "passports": [
+      "VNM"
+    ],
+    "code": "F",
+    "effective": "2026-10-15",
+    "sourceTitle": "VOV",
+    "sourceUrl": "https://english.vov.vn/en/travel/russia-grants-vietnamese-citizens-visa-free-entry-for-stays-of-up-to-30-days-post1340759.vov",
+    "reason": "Exempt for 30 days (presidential decree 730)."
+  },
+  {
+    "id": "montenegro-ends-exemptions",
+    "destination": "MNE",
+    "passports": [
+      "BLR",
+      "RUS",
+      "SAU",
+      "TUR"
+    ],
+    "code": "R",
+    "effective": "2026-11-01",
+    "sourceTitle": "VisasNews, on Official Gazette of Montenegro 108/2026",
+    "sourceUrl": "https://visasnews.com/en/montenegro-to-require-visas-for-five-nationalities-starting-november-1-2026/",
+    "reason": "Montenegro aligns its visa list with the EU."
+  },
+  {
+    "id": "azerbaijan-exempts-jordan",
+    "destination": "AZE",
+    "passports": [
+      "JOR"
+    ],
+    "code": "F",
+    "effective": "2026-11-22",
+    "sourceTitle": "Vestnik Kavkaza, on the State Migration Service of Azerbaijan",
+    "sourceUrl": "https://vestikavkaza.ru/amp/496643",
+    "reason": "Mutual exemption for 90 days in any 180."
+  },
+  {
+    "id": "jordan-exempts-azerbaijan",
+    "destination": "JOR",
+    "passports": [
+      "AZE"
+    ],
+    "code": "F",
+    "effective": "2026-11-22",
+    "sourceTitle": "Vestnik Kavkaza, on the State Migration Service of Azerbaijan",
+    "sourceUrl": "https://vestikavkaza.ru/amp/496643",
+    "reason": "Mutual exemption for 90 days in any 180."
+  },
+  {
+    "id": "turkiye-requires-visa-from-montenegro",
+    "destination": "TUR",
+    "passports": [
+      "MNE"
+    ],
+    "code": "R",
+    "effective": "2026-12-07",
+    "sourceTitle": "Ministry of Foreign Affairs of Türkiye",
+    "sourceUrl": "https://www.mfa.gov.tr/visa-information-for-foreigners.en.mfa",
+    "reason": "The mutual exemption agreement of 2008 is suspended (Resmî Gazete 33443, decision 12026)."
+  }
+]

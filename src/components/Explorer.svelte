@@ -1,0 +1,335 @@
+<!--
+ABOUTME: The last stop of the page: the reader asks their own questions, and the picture beside it answers.
+ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet that slides over the picture.
+-->
+<script lang="ts">
+  import type { Iso3 } from '../data/contract.ts';
+  import { nameInText } from '../data/country-names.ts';
+  import { ruleInWords } from '../data/facts.ts';
+  import type { Site } from '../data/load.ts';
+  import { comparisonSentence, dateNote } from '../data/sentences.ts';
+  import { inFull, StoryFacts } from '../data/story-facts.ts';
+  import { regionIds, regions } from '../geometry/regions.ts';
+  import {
+    arrangedAs, arrangements, chooseArrangement, chooseColour, chooseYear, colourNames, directionNames, startingPoints, usesDirection,
+    type Arranged, type StartingPoint,
+  } from '../scene/choices.ts';
+  import { baseScene, directions, FIRST_YEAR, type Colour } from '../scene/scene.ts';
+  import { EXPLORER } from '../scene/steps.ts';
+  import type { SceneStore } from '../scene/store.svelte.ts';
+  import { canShow } from '../scene/support.ts';
+  import Choice from './Choice.svelte';
+  import PassportPicker from './PassportPicker.svelte';
+
+  let { site, store }: { site: Site; store: SceneStore } = $props();
+
+  const sheetId = $props.id();
+  const data = $derived(store.data);
+  const facts = $derived(new StoryFacts(site));
+  const scene = $derived(store.scene);
+  const isHere = $derived(store.step === EXPLORER && !store.isPastStory);
+  let isOpen = $state(false);
+  let isCopied = $state(false);
+
+  const arrangementOptions = Object.entries(arrangements).map(([value, label]) => ({ value: value as Arranged, label }));
+  const colourOptions = Object.entries(colourNames).map(([value, label]) => ({ value: value as Colour, label }));
+  const directionOptions = directions.map((value) => ({ value, label: directionNames[value] }));
+  const regionOptions = regionIds.map((value) => ({ value, label: regions[value].label }));
+  const years = $derived(
+    data.meta.snapshots.filter(({ id }) => canShow(scene, id, data)).map(({ id, date }) => ({ value: id, label: yearLabel(id, date) })),
+  );
+  const backTo = $derived(store.cameFrom ?? store.steps.at(-2)!.id);
+
+  /** Two snapshots can share a year, and then the month tells them apart. */
+  function yearLabel(id: string, date: string): string {
+    const year = date.slice(0, 4);
+    if (id === year) return year;
+    return inFull(date).replace(/^\d+ (\w{3})\w*/, '$1');
+  }
+
+  function open(point: StartingPoint) {
+    store.explore(point.scene(store.passport, data));
+  }
+
+  function lookAt(iso3: Iso3 | null) {
+    store.explore({ subject: iso3 ?? store.passport });
+  }
+
+  function compareWith(iso3: Iso3 | null) {
+    store.explore({ other: iso3 });
+  }
+
+  async function copyLink() {
+    await navigator.clipboard.writeText(location.href);
+    isCopied = true;
+    setTimeout(() => (isCopied = false), 2500);
+  }
+</script>
+
+<section id={EXPLORER} data-step>
+  <h2>Explore it yourself</h2>
+  <p>
+    Pick a starting point, or ask your own question.
+    {#if scene.layout === 'matrix'}
+      Press a square in the picture to read that pair in words.
+    {:else}
+      Press a country in the picture to pair it with {nameInText(data.country(scene.subject))}.
+    {/if}
+    <a href={`#${backTo}`}>Back to the story</a>, or <a href="#top">start it again from the top</a>.
+  </p>
+
+  <ul class="starts" data-needs-script>
+    {#each startingPoints as point (point.label)}
+      <li>
+        <button type="button" onclick={() => open(point)}><strong>{point.label}</strong> {point.text}</button>
+      </li>
+    {/each}
+  </ul>
+
+  <button
+    type="button"
+    data-needs-script
+    class={['handle', { here: isHere }]}
+    aria-expanded={isOpen}
+    aria-controls={sheetId}
+    onclick={() => (isOpen = !isOpen)}
+  >
+    {isOpen ? 'Hide the controls' : 'Change the picture'}
+  </button>
+
+  <div id={sheetId} class={['sheet', { open: isOpen && isHere }]} role="group" aria-label="Controls" data-needs-script>
+    <div class="pair">
+      <PassportPicker
+        countries={data.countries}
+        value={scene.subject === scene.reader ? null : scene.subject}
+        placeholder={data.country(scene.subject).name}
+        label="Look at"
+        onpick={lookAt}
+      />
+      <PassportPicker
+        countries={data.countries}
+        value={scene.other}
+        placeholder="any country"
+        label="together with"
+        onpick={compareWith}
+      />
+      {#if scene.other}
+        {#if !data.snapshot(scene.snapshot).reconstructed}
+          <p>{ruleInWords(scene.subject, scene.other, scene.snapshot, data)}</p>
+          <p>{ruleInWords(scene.other, scene.subject, scene.snapshot, data)}</p>
+        {/if}
+        {#if data.snapshot(scene.snapshot).comparable.opensDoor}
+          <p>{comparisonSentence(scene.subject, scene.other, scene.snapshot, data, usesDirection(scene) ? scene.direction : 'out')}</p>
+        {/if}
+        <button type="button" class="plain" onclick={() => store.explore({ subject: scene.other!, other: scene.subject })}>
+          Swap the two
+        </button>
+      {/if}
+    </div>
+
+    <Choice
+      question="Colour shows"
+      options={colourOptions}
+      value={scene.colour}
+      onchoose={(colour) => store.explore(chooseColour(scene, colour, data))}
+    />
+    <Choice
+      question="Arrange as"
+      options={arrangementOptions}
+      value={arrangedAs(scene)}
+      onchoose={(choice) => store.explore(chooseArrangement(scene, choice))}
+    />
+    {#if usesDirection(scene)}
+      <Choice
+        question={`Read ${nameInText(data.country(scene.subject))}`}
+        options={directionOptions}
+        value={scene.direction}
+        onchoose={(direction) => store.explore({ direction })}
+      />
+    {/if}
+    {#if scene.layout === 'map'}
+      <Choice question="Zoom to" options={regionOptions} value={scene.focus} onchoose={(focus) => store.explore({ focus })} />
+    {/if}
+    {#if years.length > 0}
+      <Choice
+        question="Rules of"
+        options={years}
+        value={data.snapshotId(scene.snapshot)}
+        onchoose={(id) => store.explore(chooseYear(scene, id, data))}
+      />
+    {/if}
+
+    <div class="actions">
+      <button type="button" class="plain" onclick={copyLink}>{isCopied ? 'Link copied' : 'Copy a link to this view'}</button>
+      {#if store.isDetour}
+        <button type="button" class="plain" onclick={() => store.explore({ ...baseScene, subject: store.passport })}>
+          Reset the picture
+        </button>
+      {/if}
+    </div>
+    <p class="aside">
+      {dateNote(scene.snapshot, data, facts)}
+      {#if scene.snapshot === FIRST_YEAR}<a href="#groups-of-2014">How we rebuilt the groups of 2014</a>{/if}
+    </p>
+  </div>
+</section>
+
+<style>
+  section {
+    min-height: 100svh;
+    padding: 3rem 0;
+  }
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.95rem;
+    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+  }
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+
+  .starts {
+    margin: 0 0 1.5rem;
+    padding: 0;
+    border-top: 2px solid var(--ink);
+    list-style: none;
+  }
+
+  .starts button {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .starts strong {
+    display: block;
+    font-size: 1.1rem;
+  }
+
+  .starts button:hover {
+    background: var(--hover);
+  }
+
+  .pair {
+    display: grid;
+    gap: 0.6rem;
+    margin-bottom: 1.25rem;
+    font-weight: 700;
+
+    --field-width: 14em;
+  }
+
+  .pair p {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  .plain {
+    justify-self: start;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.95rem;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    cursor: pointer;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0 1.5rem;
+  }
+
+  .aside {
+    color: var(--quiet-ink);
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+
+  .handle {
+    display: none;
+  }
+
+  @media (max-width: 52rem) and (orientation: portrait), (max-width: 30rem) {
+    .pair {
+      --field-width: 11em;
+    }
+
+    section {
+      scroll-margin-top: 57svh;
+      min-height: 60svh;
+      padding: 1rem 0 5rem;
+    }
+
+    h2 {
+      font-size: 1.6rem;
+    }
+
+    /* Lands between the pinned picture and the button at the bottom, also when the keyboard brings it into view. */
+    .starts button,
+    p a {
+      scroll-margin: 59svh 0 4rem;
+    }
+
+    .handle.here {
+      position: fixed;
+      z-index: 4;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: block;
+      min-height: 3.25rem;
+      border: 0;
+      background: var(--ink);
+      color: var(--paper);
+      font: inherit;
+      font-weight: 700;
+    }
+
+    .sheet {
+      position: fixed;
+      z-index: 3;
+      right: 0;
+      bottom: 3.25rem;
+      left: 0;
+      visibility: hidden;
+      max-height: 48svh;
+      padding: 1rem 1rem 1.5rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-top: 2px solid var(--ink);
+      background: var(--paper);
+      translate: 0 100%;
+      transition: translate 250ms, visibility 250ms;
+    }
+
+    .sheet.open {
+      visibility: visible;
+      translate: 0 0;
+    }
+  }
+
+  @media (max-width: 52rem) and (orientation: portrait) and (prefers-reduced-motion: reduce), (max-width: 30rem) and (prefers-reduced-motion: reduce) {
+    .sheet {
+      transition: none;
+    }
+  }
+</style>

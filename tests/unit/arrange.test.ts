@@ -1,0 +1,420 @@
+// ABOUTME: Tests that every scene layout places every country, on real data at desktop and phone sizes.
+// ABOUTME: Also tests the words that go with each country and finding countries by pointer and arrow key.
+import { describe, expect, it } from 'vitest';
+import { doorBands, inkOn, palette } from '../../src/colour/palette.ts';
+import { legendFor } from '../../src/colour/legend.ts';
+import { factAbout, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
+import { Dataset } from '../../src/data/dataset.ts';
+import { projectWorld } from '../../src/geometry/world.ts';
+import { arrange, blendArrangements, legendHeight } from '../../src/layout/arrange.ts';
+import { pin, rectOf, rectOfWords } from '../../src/layout/drawing.ts';
+import { overlap, type Rect } from '../../src/layout/labels.ts';
+import { TILE } from '../../src/layout/placement.ts';
+import { barAt, nearest, nextBar, nextInDirection, nextNamed } from '../../src/layout/pointing.ts';
+import { doorExamples } from '../../src/scene/examples.ts';
+import { isLit, layouts, sceneFor, type Scene } from '../../src/scene/scene.ts';
+import { steps } from '../../src/scene/steps.ts';
+import { canShow, settle } from '../../src/scene/support.ts';
+import { communities, countries, findings, matrices, meta, topology } from './real-data.ts';
+
+const data = new Dataset({ meta, countries, matrices, communities });
+/** A desktop, two phones, and a phone held sideways. */
+const boxes = [{ width: 950, height: 800 }, { width: 354, height: 440 }, { width: 324, height: 330 }, { width: 370, height: 290 }, { width: 314, height: 280 }, { width: 279, height: 240 }];
+const worlds = boxes.map((box) => projectWorld(topology, countries, { width: box.width, height: Math.round(box.width / 2) }));
+const scene = (change: Partial<Scene>): Scene => settle(sceneFor('TUR', { other: 'KEN', ...change }), data);
+// Afghanistan is in no group and admits nobody; every door is answered for Germany and by Kenya; Palestine admits
+// far more passports than admit its own.
+const passports = ['AFG', 'DEU', 'KEN', 'PSE', 'TUR', 'USA'];
+
+describe.each(boxes)('arrange at $width px', (box) => {
+  const world = worlds[boxes.indexOf(box)];
+
+  it.each(layouts)('places every country in "%s"', (layout) => {
+    const colour = layout === 'by-comparison' ? 'comparison' : 'access';
+    const { placements } = arrange(scene({ layout, colour }), data, world, box);
+    expect(placements).toHaveLength(countries.length);
+    for (const { x, y } of placements) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(box.width);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(box.height);
+    }
+  });
+
+  it('counts every country once in the group headings', () => {
+    for (const layout of ['by-access', 'by-relation', 'by-community', 'by-region'] as const) {
+      const { words } = arrange(scene({ layout }), data, world, box);
+      const headings = words.filter(({ kind }) => kind === 'group');
+      expect(headings.reduce((sum, { count = 1 }) => sum + count, 0), layout).toBe(countries.length);
+    }
+  });
+
+  it('fits every group heading in the width', () => {
+    for (const layout of ['by-access', 'by-relation', 'by-community', 'by-region'] as const) {
+      const { words } = arrange(scene({ layout }), data, world, box);
+      for (const heading of words.filter(({ kind }) => kind === 'group')) {
+        expect(rectOfWords(heading).right, heading.text).toBeLessThanOrEqual(box.width);
+      }
+    }
+  });
+
+  it.each(passports)('names the lines over time from the highest count down, and writes nothing on them, for %s', (reader) => {
+    const { words, under } = arrange(steps.find(({ id }) => id === 'over-time')!.scene(reader, data), data, world, box);
+    const counts = words.filter(({ kind }) => kind === 'name').toSorted((a, b) => a.y - b.y)
+      .map(({ text }) => Number(text.match(/\d+$/)?.[0])).filter(Number.isFinite);
+    expect(counts).toEqual(counts.toSorted((a, b) => b - a));
+    const points = under.filter(({ kind }) => kind.endsWith('line')).flatMap(({ d }) => d.slice(1).split('L').map((point) => point.split(' ').map(Number)));
+    const [across, up] = [points.map(([x]) => x), points.map(([, y]) => y)];
+    const lines = { left: Math.min(...across), right: Math.max(...across), top: Math.min(...up), bottom: Math.max(...up) };
+    words.forEach((word, i) => {
+      expect(overlap(inside(rectOfWords(word)), lines), word.text).toBe(false);
+      for (const other of words.slice(i + 1)) {
+        expect(overlap(inside(rectOfWords(word)), inside(rectOfWords(other))), `${word.text} and ${other.text}`).toBe(false);
+      }
+    });
+  });
+
+  it.each(passports)('has a complete picture for %s at every step', (reader) => {
+    for (const step of steps) {
+      const { placements, words, bottom } = arrange(settle(step.scene(reader, data), data), data, world, box);
+      expect(placements.filter(Boolean), step.id).toHaveLength(countries.length);
+      expect(bottom, step.id).toBeLessThanOrEqual(box.height + 0.01);
+      for (const { text } of words) expect(text, step.id).not.toMatch(/undefined|NaN|\bwest\b/);
+    }
+  });
+
+  it.each(passports)('keeps names off the data and off each other for %s', (reader) => {
+    for (const id of ['afghanistan-tiles', 'passports-ranked', 'people-ranked', 'both-directions', 'two-doors', 'over-time']) {
+      const step = steps.find((candidate) => candidate.id === id)!;
+      const scene = step.scene(reader, data);
+      const { placements, words, bottom } = arrange(scene, data, world, box);
+      const marks = placements.map(rectOf).filter((_, i) => isLit(data.codes[i], scene));
+      const names = words.filter(({ kind }) => kind === 'name').map((name) => ({ text: name.text, ...inside(rectOfWords(name)) }));
+      const others = words.filter(({ kind }) => kind !== 'name');
+      for (const { text, bottom: lowest } of names) expect(lowest, `${id}: ${text} in the legend`).toBeLessThanOrEqual(bottom + 1);
+      for (const name of names) {
+        for (const word of others) expect(overlap(name, inside(rectOfWords(word))), `${id}: ${name.text} and ${word.text}`).toBe(false);
+      }
+      names.forEach((name, i) => {
+        for (const mark of marks) expect(overlap(name, mark), `${id}: ${name.text}`).toBe(false);
+        for (const other of names.slice(i + 1)) expect(overlap(name, other), `${id}: ${name.text} and ${other.text}`).toBe(false);
+        expect(name.right, `${id}: ${name.text}`).toBeLessThanOrEqual(box.width + 1);
+      });
+    }
+  });
+
+  it('names the lines that the story is about for every reader', () => {
+    const step = steps.find(({ id }) => id === 'over-time')!;
+    const [climber, faller] = ['biggest-climber', 'biggest-faller'].map((id) => (findings[id].detail as { ranking: { iso3: string }[] }).ranking[0].iso3);
+    const isNamed = (iso3: string, written: string) => written.includes(`${data.country(iso3).name} ${data.noVisaSeries(iso3).at(-1)!.value}`);
+    const incomplete = data.codes.filter((reader) => {
+      const { words } = arrange(step.scene(reader, data), data, world, box);
+      const written = words.filter(({ kind }) => kind === 'name').map(({ text }) => text).join(' ');
+      expect(isNamed(reader, written), reader).toBe(true);
+      return ![climber, faller].every((iso3) => isNamed(iso3, written));
+    });
+    // The smallest screens have no room beside the few passports with a very long name.
+    expect(incomplete.length, incomplete.join()).toBeLessThanOrEqual(box.width < 354 || box.height < 330 ? 2 : 0);
+  }, 20_000);
+
+  it('points every example arrow from the passport to the country that lets it in', () => {
+    const step = steps.find(({ id }) => id === 'two-doors')!;
+    for (const reader of data.codes) {
+      const { over, placements } = arrange(step.scene(reader, data), data, world, box);
+      const at = (iso3: string) => placements[data.codes.indexOf(iso3)];
+      const links = over.filter(({ kind }) => kind === 'link').map(({ d }) => d);
+      doorExamples(reader, data).forEach(({ iso3, relation }, i) => {
+        const [ahead, across] = [at(iso3).x - at(reader).x, at(iso3).y - at(reader).y];
+        const [curve, ...heads] = links[i].slice(1).split('M').map((part) => part.split(/[QL ]/).map(Number));
+        const forward = (dx: number, dy: number) => dx * ahead + dy * across;
+        expect(forward(curve[4] - curve[0], curve[5] - curve[1]), `${reader} to ${iso3}`).toBeGreaterThan(0);
+        expect(Math.hypot(curve[4] - curve[0], curve[5] - curve[1]), `${reader} to ${iso3}`).toBeGreaterThan(5);
+        const ways = heads.map(([x1, y1, x, y, x2, y2]) => Math.sign(forward(x - (x1 + x2) / 2, y - (y1 + y2) / 2)));
+        expect(ways, `${reader} to ${iso3}`).toEqual({ both: [1, -1], out: [1], in: [-1] }[relation]);
+      });
+    }
+  });
+
+  it('names every group beside the matrix, apart from each other and off the grid', () => {
+    for (const { id: snapshot } of meta.snapshots.filter(({ id }) => canShow(scene({ layout: 'matrix', colour: 'community' }), id, data))) {
+      const { words, over, matrix } = arrange(scene({ layout: 'matrix', colour: 'community', snapshot }), data, world, box);
+      const names = words.filter(({ kind }) => kind === 'name');
+      for (const { label } of data.communities(snapshot)!.groups) expect(names.map(({ text }) => text).join(' ')).toContain(label);
+      names.map(rectOfWords).forEach((name, i, all) => {
+        for (const other of all.slice(i + 1)) expect(overlap(inside(name), inside(other)), snapshot).toBe(false);
+        expect(name.left, snapshot).toBeGreaterThanOrEqual(0);
+        expect(name.right, snapshot).toBeLessThan(matrix!.left);
+        expect(name.top, snapshot).toBeGreaterThanOrEqual(0);
+        expect(name.bottom, snapshot).toBeLessThanOrEqual(matrix!.top + matrix!.side + 1);
+      });
+
+      const { starts, blocks, cell, top } = matrix!;
+      const leaderEnds = over.filter(({ kind }) => kind === 'leader').map(({ d }) => Number(d.split(/[ ,L]/).at(-1)));
+      const lines = names.map(rectOfWords);
+      blocks.forEach(({ first, count }, i) => {
+        const middle = top + (starts[first] + starts[first + count - 1] + cell) / 2;
+        const isBeside = lines.some((line) => line.top - 7 <= middle && middle <= line.bottom + 7);
+        expect(isBeside || leaderEnds.some((end) => Math.abs(end - middle) < 1), `${snapshot}: block ${i}`).toBe(true);
+      });
+    }
+  });
+
+  it('keeps the groups of every year inside the picture', () => {
+    for (const { id: snapshot } of meta.snapshots) {
+      for (const colour of ['community', 'relation', 'access'] as const) {
+        const { words, placements } = arrange(scene({ layout: 'by-community', colour, snapshot }), data, world, box);
+        const lowest = Math.max(...placements.map((place) => rectOf(place).bottom), ...words.map((word) => rectOfWords(word).bottom));
+        expect(lowest, `${colour} in ${snapshot}`).toBeLessThanOrEqual(box.height);
+      }
+    }
+  });
+
+  it('leaves room under the picture for every line of the legend', () => {
+    for (const { id, scene: sceneOf } of steps) {
+      const view = sceneOf('TUR', data);
+      const { bottom } = arrange(view, data, world, box);
+      expect(bottom + legendHeight(legendFor(view, data), box), id).toBeLessThanOrEqual(box.height + 1);
+    }
+  });
+
+  it.each(passports)('names the reader in every chart for %s', (reader) => {
+    for (const id of ['passports-ranked', 'people-ranked', 'both-directions', 'over-time']) {
+      const step = steps.find((candidate) => candidate.id === id)!;
+      const { words } = arrange(step.scene(reader, data), data, world, box);
+      const [firstWord] = data.country(reader).name.split(' ');
+      expect(words.filter(({ kind, text }) => kind === 'name' && text.startsWith(firstWord)).length, id).toBeGreaterThan(0);
+    }
+  });
+});
+
+/** Touching is allowed, and widths are estimates. */
+const inside = ({ left, right, top, bottom }: Rect): Rect => ({ left: left + 1, right: right - 1, top: top + 1, bottom: bottom - 1 });
+
+describe('arrange', () => {
+  const [box] = boxes;
+  const [world] = worlds;
+
+  it('keeps a heading for a relation that nobody is in', () => {
+    const { words } = arrange(sceneFor('DEU', { layout: 'by-relation' }), data, world, box);
+    const headings = words.filter(({ kind }) => kind === 'group');
+    expect(headings.map(({ text }) => text)).toEqual([
+      'Germany', 'Open both ways', 'Open to you only', 'Open to them only', 'Closed both ways',
+    ]);
+    expect(headings[3].count).toBe(0);
+  });
+
+  it('states the middle passport and the middle person of the findings', () => {
+    const { words } = arrange(scene({ layout: 'by-people' }), data, world, box);
+    const notes = words.filter(({ kind }) => kind === 'note').map(({ text }) => text);
+    expect(notes).toEqual([
+      'The middle passport', `${findings['median-passport'].value} doors`,
+      'The middle person', `${findings['typical-person-passport'].value} doors`,
+    ]);
+  });
+
+  it('names many countries on a map of one region, inside the country where the name fits', () => {
+    const { words, placements, over } = arrange(scene({ colour: 'community', focus: 'middle-east' }), data, world, box);
+    const names = words.filter(({ kind }) => kind === 'name').map(({ text }) => text);
+    expect(names.length).toBeGreaterThan(8);
+    expect(names).toEqual(expect.arrayContaining(['Türkiye', 'Iran', 'Saudi Arabia', 'Egypt']));
+    const iran = rectOfWords(words.find(({ text }) => text === 'Iran')!);
+    const { x } = placements[data.codes.indexOf('IRN')];
+    expect(Math.abs((iran.left + iran.right) / 2 - x)).toBeLessThan(2);
+
+    // Armenia has no room for its name, so a pin says which country the name beside it belongs to.
+    const pins = over.filter(({ kind }) => kind === 'pin').map(({ d }) => d);
+    const pinOn = (iso3: string) => pin(placements[data.codes.indexOf(iso3)]);
+    expect(names).toEqual(expect.arrayContaining(['Armenia', 'Bahrain']));
+    expect(pins).toContain(pinOn('ARM'));
+    expect(pins).not.toContain(pinOn('IRN'));
+    expect(pins).not.toContain(pinOn('BHR'));
+  });
+
+  it('marks the country that is meant when its name stands on a neighbour', () => {
+    const { words, placements, over } = arrange(sceneFor('NLD', { colour: 'access' }), data, world, box);
+    const egypt = placements[data.codes.indexOf('EGY')];
+    const name = rectOfWords(words.find(({ text }) => text === 'Egypt')!);
+    const isOnEgypt = name.left < egypt.x && egypt.x < name.right && name.top < egypt.y && egypt.y < name.bottom;
+    expect(isOnEgypt || over.some(({ kind, d }) => kind === 'pin' && d === pin(egypt))).toBe(true);
+  });
+
+  it('counts the relations of every group in words', () => {
+    const { words } = arrange(scene({ layout: 'by-community', colour: 'relation' }), data, world, box);
+    const details = words.filter(({ kind }) => kind === 'detail').map(({ text }) => text).join(' ');
+    const counted = [...details.matchAll(/(\d+) /g)].reduce((sum, [, count]) => sum + Number(count), 0);
+    expect(counted).toBe(countries.length - 1);
+  });
+
+  it('keeps every name off the arrows', () => {
+    const onArrow = (d: string) => {
+      const [x0, y0, x1, y1, x2, y2] = d.match(/^M(\S+) (\S+)Q(\S+) (\S+) (\S+) (\S+?)(?=M|$)/)!.slice(1).map(Number);
+      return Array.from({ length: 41 }, (_, i) => i / 40).map((t) => ({
+        x: (1 - t) ** 2 * x0 + 2 * t * (1 - t) * x1 + t ** 2 * x2,
+        y: (1 - t) ** 2 * y0 + 2 * t * (1 - t) * y1 + t ** 2 * y2,
+      }));
+    };
+    for (const reader of data.codes) {
+      const { over, words } = arrange(steps.find(({ id }) => id === 'two-doors')!.scene(reader, data), data, world, box);
+      const points = over.filter(({ kind }) => kind === 'link').flatMap(({ d }) => onArrow(d));
+      for (const word of words) {
+        const { left, right, top, bottom } = rectOfWords(word);
+        expect(points.some(({ x, y }) => x > left && x < right && y > top && y < bottom), `${reader}: ${word.text}`).toBe(false);
+      }
+      expect(words.map(({ text }) => text), reader).toContain(data.country(reader).name);
+    }
+  });
+
+  it('never lets names under the groups shrink the tiles below eight pixels', () => {
+    const { words, placements } = arrange(steps.find(({ id }) => id === 'scattered-group')!.scene('TUR', data), data, world, box);
+    if (words.some(({ kind }) => kind === 'detail')) expect(placements[0].scaleX * TILE / 0.9).toBeGreaterThanOrEqual(8);
+  });
+
+  it('puts the countries that changed groups first, next to those from the same group', () => {
+    const { placements } = arrange(scene({ layout: 'by-community', colour: 'community-in-2014' }), data, world, box);
+    const readingOrder = (iso3: string) => placements[data.codes.indexOf(iso3)].y * 1000 + placements[data.codes.indexOf(iso3)].x;
+    const { groups, ungrouped } = data.communities('latest')!;
+    for (const { id, members } of [...groups, { id: undefined, members: ungrouped }]) {
+      const origins = members.toSorted((a, b) => readingOrder(a) - readingOrder(b)).map((iso3) => data.groupOf('2014', iso3)?.id);
+      const blocks = origins.filter((origin, i) => i === 0 || origin !== origins[i - 1]);
+      expect(blocks, id).toHaveLength(new Set(origins).size);
+      expect(blocks.at(-1), id).toBe(id);
+    }
+  });
+
+  it('draws an arrow for each example door, with a head at every end that people may walk through', () => {
+    const headsOf: Record<string, number[]> = { TUR: [2, 1, 1], NLD: [2, 1], AFG: [1] };
+    for (const [reader, heads] of Object.entries(headsOf)) {
+      const { over } = arrange(steps.find(({ id }) => id === 'two-doors')!.scene(reader, data), data, world, box);
+      expect(over.filter(({ kind }) => kind === 'link').map(({ d }) => d.split('M').length - 2), reader).toEqual(heads);
+    }
+  });
+});
+
+describe('blendArrangements', () => {
+  const box = boxes[0];
+  const [world] = worlds;
+  const singapore = data.codes.indexOf('SGP');
+  const qatar = data.codes.indexOf('QAT');
+  const far = arrange(scene({}), data, world, box);
+  const close = arrange(scene({ focus: 'middle-east' }), data, world, box);
+  const tiles = arrange(scene({ layout: 'tiles' }), data, world, box);
+
+  it('starts and ends exactly on the two arrangements', () => {
+    expect(blendArrangements(far, tiles)(0).placements).toEqual(far.placements);
+    expect(blendArrangements(far, tiles)(1).placements).toEqual(tiles.placements);
+  });
+
+  it('holds back the words until the countries have arrived', () => {
+    expect([0, 0.5, 0.99, 1].map((t) => blendArrangements(far, tiles)(t).settled)).toEqual([false, false, false, true]);
+    const recoloured = arrange(scene({ layout: 'tiles', colour: 'relation' }), data, world, box);
+    expect(blendArrangements(tiles, recoloured)(0).settled).toBe(true);
+  });
+
+  it('shows the real shape while the map moves closer or further away', () => {
+    expect(blendArrangements(far, close)(0.5).placements[qatar].asDot).toBe(false);
+    expect(blendArrangements(close, far)(0.5).placements[qatar].asDot).toBe(false);
+    expect(blendArrangements(far, close)(0.5).placements[singapore].asDot).toBe(true);
+  });
+
+  it('turns dots into tiles directly', () => {
+    expect(blendArrangements(far, tiles)(0.5).placements[qatar]).toMatchObject({ asDot: true, tileness: 0.5 });
+  });
+});
+
+describe('factAbout', () => {
+  it('says what the colour means for each country', () => {
+    expect(factAbout('FRA', scene({}), data)).toBe(`opens ${data.openDoors('latest', 'FRA')} doors`);
+    expect(factAbout('FRA', scene({ direction: 'in' }), data)).toBe(`lets in ${data.welcome('latest', 'FRA')} passports`);
+    expect(factAbout('DEU', scene({ colour: 'access', subject: 'FRA' }), data)).toBe('Visa-free');
+    expect(factAbout('FRA', scene({ colour: 'access', subject: 'FRA' }), data)).toBe('Own country');
+    expect(factAbout('FRA', scene({ colour: 'community' }), data)).toBe('Europe and the Americas');
+    expect(factAbout('FRA', scene({ colour: 'community-in-2014', layout: 'by-community' }), data)).toBe('Europe and the Americas, as in 2014');
+    expect(factAbout('IND', scene({ layout: 'by-people' }), data)).toMatch(/^opens \d+ doors, 1\.\d+ billion people$/);
+    expect(factAbout('XKX', scene({ layout: 'by-year', colour: 'plain' }), data)).toMatch(/^no visa needed for \d+ places, \d+ in 2018$/);
+  });
+
+  it('reads the same rule from both sides', () => {
+    const out = scene({ colour: 'access', subject: 'DEU' });
+    expect(factAbout('TUR', out, data)).toBe('Visa-free');
+    expect(factAbout('TUR', { ...out, direction: 'in' }, data)).toBe('Visa required');
+    expect(ruleInWords('TUR', 'DEU', 'latest', data)).toBe('With a passport from Türkiye, Germany needs a visa before travel.');
+  });
+});
+
+describe('words for a relation', () => {
+  it('speaks to the reader about their own passport and names any other', () => {
+    expect(factAbout('ZAF', sceneFor('DEU', { colour: 'relation' }), data)).toBe('Open to you only');
+    expect(factAbout('ZAF', sceneFor('TUR', { colour: 'relation', subject: 'DEU' }), data)).toBe('Open to Germany, not to them');
+    expect(factAbout('DEU', sceneFor('TUR', { colour: 'relation', subject: 'ZAF' }), data)).toBe('Open to them, not to South Africa');
+    expect(factAbout('DEU', sceneFor('DEU', { colour: 'relation' }), data)).toBe('Own country');
+  });
+});
+
+describe('internal group ids', () => {
+  it('never reach the words on the page', () => {
+    for (const { id: snapshot } of meta.snapshots) {
+      const ids = communities.snapshots[snapshot]?.groups.map((group) => group.id) ?? [];
+      const view = scene({ layout: 'by-community', colour: 'community', snapshot });
+      const words = [sceneTitle(view, data), ...data.codes.map((iso3) => factAbout(iso3, view, data))];
+      for (const id of ids) expect(words).not.toContain(id);
+      for (const word of words) expect(word).toMatch(/^[A-Z]/);
+    }
+  });
+});
+
+describe('pointing', () => {
+  const at = (x: number, y: number) => ({ x, y, scaleX: 1, scaleY: 1, tileness: 1, asDot: true });
+  const placements = [at(0, 0), at(30, 0), at(60, 5), at(0, 40)];
+
+  it('finds the nearest country within reach', () => {
+    expect(nearest(placements, 27, 4, 14)).toBe(1);
+    expect(nearest(placements, 200, 200, 14)).toBe(-1);
+  });
+
+  it('moves to the closest country in the direction of an arrow key', () => {
+    expect(nextInDirection(placements, 0, 'ArrowRight')).toBe(1);
+    expect(nextInDirection(placements, 1, 'ArrowRight')).toBe(2);
+    expect(nextInDirection(placements, 0, 'ArrowDown')).toBe(3);
+    expect(nextInDirection(placements, 2, 'ArrowLeft')).toBe(1);
+  });
+
+  it('stays put at the edge', () => {
+    expect(nextInDirection(placements, 0, 'ArrowUp')).toBe(0);
+  });
+
+  it('reaches every country by the first letter of its name', () => {
+    const names = countries.map(({ name }) => name);
+    for (const { name } of countries) {
+      const reached = new Set<number>();
+      let current = names.indexOf('Türkiye');
+      while (!reached.has(current = nextNamed(names, current, name[0].toLowerCase()))) reached.add(current);
+      expect(reached, name).toContain(names.indexOf(name));
+    }
+    expect(nextNamed(names, 7, 'x')).toBe(7);
+  });
+
+  it('walks along bars from left to right, however thin or tall they are', () => {
+    const bars = [at(50, 0), at(10, 90), at(30, 400)];
+    expect(nextBar(bars, 1, 'ArrowRight')).toBe(2);
+    expect(nextBar(bars, 0, 'ArrowRight')).toBe(0);
+    expect(barAt(bars, 33)).toBe(2);
+  });
+});
+
+describe('inkOn', () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const fills = [...palette.open, palette.selected, ...Object.values(palette.access), ...Object.values(palette.communities), ...Object.values(palette.relation), palette.unknown];
+
+  it.each([...new Set(fills)])('gives readable letters on %s', (fill) => {
+    const [light, dark] = [luminance(fill), luminance(inkOn(fill))].sort((a, b) => b - a);
+    expect((light + 0.05) / (dark + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('has bands in rising order', () => {
+    expect(doorBands).toEqual([...doorBands].sort((a, b) => a - b));
+  });
+});

@@ -1,0 +1,124 @@
+[
+  {
+    "id": "2014",
+    "date": "2014-08-07",
+    "rawId": "passport-index-2018-01-09",
+    "reconstructed": true,
+    "comparable": {
+      "opensDoor": false,
+      "visaFree": false
+    },
+    "note": "Rebuilt, not collected at the time. It starts from the January 2018 snapshot and takes back the changes in visa-free entry that we found between August 2014 and then. Where a visa was needed, the kind of visa is the one of 2018 unless a listed change says otherwise. Use it for the groups, not for counts."
+  },
+  {
+    "id": "2018",
+    "date": "2018-01-09",
+    "rawId": "passport-index-2018-01-09",
+    "comparable": {
+      "opensDoor": false,
+      "visaFree": true
+    },
+    "note": "The source filed e-visas together with visas on arrival, so those corridors carry the code V and door counts cannot be compared. Visa-free and ETA counts can."
+  },
+  {
+    "id": "2019",
+    "date": "2019-01-04",
+    "rawId": "passport-index-2019-01-04",
+    "comparable": {
+      "opensDoor": false,
+      "visaFree": true
+    },
+    "note": "The source filed e-visas together with visas on arrival, so those corridors carry the code V and door counts cannot be compared. Visa-free and ETA counts can."
+  },
+  {
+    "id": "2020",
+    "date": "2020-01-13",
+    "rawId": "passport-index-2020-01-13",
+    "comparable": {
+      "opensDoor": false,
+      "visaFree": true
+    },
+    "note": "The source filed e-visas together with visas on arrival, so those corridors carry the code V and door counts cannot be compared. Visa-free and ETA counts can. Last snapshot before the pandemic."
+  },
+  {
+    "id": "2020-11",
+    "date": "2020-11-19",
+    "rawId": "passport-index-2020-11-19",
+    "comparable": {
+      "opensDoor": true,
+      "visaFree": true
+    },
+    "note": "Pandemic closures replace the normal rule wherever a border was shut. The source filed ETAs under e-visa until January 2025. They are restored from the corridors it later listed as ETAs. The source moved whole destinations between visa on arrival and e-visa in these years, so door counts are only a guide."
+  },
+  {
+    "id": "2021",
+    "date": "2021-01-25",
+    "rawId": "passport-index-2021-01-25",
+    "comparable": {
+      "opensDoor": true,
+      "visaFree": true
+    },
+    "note": "Pandemic closures replace the normal rule wherever a border was shut. The source filed ETAs under e-visa until January 2025. They are restored from the corridors it later listed as ETAs. The source moved whole destinations between visa on arrival and e-visa in these years, so door counts are only a guide."
+  },
+  {
+    "id": "2022",
+    "date": "2022-01-05",
+    "rawId": "passport-index-2022-01-05",
+    "comparable": {
+      "opensDoor": true,
+      "visaFree": true
+    },
+    "note": "Pandemic closures replace the normal rule wherever a border was shut. The source filed ETAs under e-visa until January 2025. They are restored from the corridors it later listed as ETAs. The source moved whole destinations between visa on arrival and e-visa in these years, so door counts are only a guide."
+  },
+  {
+    "id": "2023",
+    "date": "2023-01-11",
+    "rawId": "passport-index-2023-01-11",
+    "comparable": {
+      "opensDoor": true,
+      "visaFree": true
+    },
+    "note": "Almost all pandemic closures are lifted. The source filed ETAs under e-visa until January 2025. They are restored from the corridors it later listed as ETAs. The source moved whole destinations between visa on arrival and e-visa in these years, so door counts are only a guide."
+  },
+  {
+    "id": "2024",
+    "date": "2024-01-05",
+    "rawId": "passport-index-2024-01-05",
+    "comparable": {
+      "opensDoor": true,
+      "visaFree": true
+    },
+    "note": "The source filed ETAs under e-visa until January 2025. They are restored from the corridors it later listed as ETAs. The source moved whole destinations between visa on arrival and e-visa in these years, so door counts are only a guide."
+  },
+  {
+    "id": "2025",
+    "date": "2025-01-12",
+    "rawId": "passport-index-2025-01-12",
+    "comparable": {
+      "opensDoor": true,
+      "visaFree": true
+    },
+    "note": "First snapshot in which the source lists ETAs separately. The source moved whole destinations between visa on arrival and e-visa in these years, so door counts are only a guide."
+  },
+  {
+    "id": "2026-02",
+    "date": "2026-02-17",
+    "rawId": "passport-index-2026-02-17",
+    "comparable": {
+      "opensDoor": true,
+      "visaFree": true
+    },
+    "note": "Last full collection by the source. A visa needed before travel, an e-visa and a visa on arrival are recorded as the source had them that day."
+  },
+  {
+    "id": "2026-12",
+    "date": "2026-12-21",
+    "rawId": "passport-index-2026-02-17",
+    "corrected": true,
+    "comparable": {
+      "opensDoor": true,
+      "visaFree": true
+    },
+    "note": "The February 2026 snapshot plus dated rule changes found in official notices and news reports up to 21 December 2026. Every change is listed with its source in corrections.json. Changes that nobody reported, or that we could not confirm, are missing."
+  }
+]

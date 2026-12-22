@@ -1,0 +1,123 @@
+[
+  {
+    "id": "passport-index-2018-01-09",
+    "file": "passport-index-2018-01-09.csv.gz",
+    "publisher": "ilyankou/passport-index-dataset",
+    "url": "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/09f5c218ba1fc19dfdf75e34d92964d79cf521ac/passport-index-ISO-alpha-3.csv",
+    "commit": "09f5c218ba1fc19dfdf75e34d92964d79cf521ac",
+    "date": "2018-01-09",
+    "license": "MIT",
+    "sha256": "c8b77992319f1110678eec6ff7a4a1b6e9b05dbad83a9c8c85c0fe4c4186fdb5"
+  },
+  {
+    "id": "passport-index-2019-01-04",
+    "file": "passport-index-2019-01-04.csv.gz",
+    "publisher": "ilyankou/passport-index-dataset",
+    "url": "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/c7a3597cc75c6b4b0d8d43de9e5dbdd39a3c2198/passport-index-ISO-alpha-3.csv",
+    "commit": "c7a3597cc75c6b4b0d8d43de9e5dbdd39a3c2198",
+    "date": "2019-01-04",
+    "license": "MIT",
+    "sha256": "7a5307dc99b84ef1e15e0d0acf8fba54532850df33786edae9cc6d6e0182461f"
+  },
+  {
+    "id": "passport-index-2020-01-13",
+    "file": "passport-index-2020-01-13.csv.gz",
+    "publisher": "ilyankou/passport-index-dataset",
+    "url": "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/bdc2e65ada47ef9819a29e623bbb4ea730651fb5/passport-index-matrix-iso3.csv",
+    "commit": "bdc2e65ada47ef9819a29e623bbb4ea730651fb5",
+    "date": "2020-01-13",
+    "license": "MIT",
+    "sha256": "f0dad1bf68ed12df9fc15a1f593af7fe99d27afe62a4de6d9c34cdb34624112f"
+  },
+  {
+    "id": "passport-index-2020-11-19",
+    "file": "passport-index-2020-11-19.csv.gz",
+    "publisher": "ilyankou/passport-index-dataset",
+    "url": "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/3bdc98876614ef5ec85e7aa659e59432a94e3ab3/passport-index-matrix-iso3.csv",
+    "commit": "3bdc98876614ef5ec85e7aa659e59432a94e3ab3",
+    "date": "2020-11-19",
+    "license": "MIT",
+    "sha256": "874a658e12b8c04dfd58cc770f4d71837c3af9860b48ed8e7b796cdfd59072ca"
+  },
+  {
+    "id": "passport-index-2021-01-25",
+    "file": "passport-index-2021-01-25.csv.gz",
+    "publisher": "ilyankou/passport-index-dataset",
+    "url": "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/2dbec84208627c970c434ba4e2ea7e5e08b48cf2/passport-index-matrix-iso3.csv",
+    "commit": "2dbec84208627c970c434ba4e2ea7e5e08b48cf2",
+    "date": "2021-01-25",
+    "license": "MIT",
+    "sha256": "42b58d83bc73db8f76d7f2235c49d40b1f7f33fe7db808f20398aa27e29d72ba"
+  },
+  {
+    "id": "passport-index-2022-01-05",
+    "file": "passport-index-2022-01-05.csv.gz",
+    "publisher": "ilyankou/passport-index-dataset",
+    "url": "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/3dd33306cfbe5c8ef386b03b7cf5cc66f3036a49/passport-index-matrix-iso3.csv",
+    "commit": "3dd33306cfbe5c8ef386b03b7cf5cc66f3036a49",
+    "date": "2022-01-05",
+    "license": "MIT",
+    "sha256": "3ff2a044d20eb7ae5cd29c2edc7ecb844eeacdda76a5ea551e99753fd3da1b88"
+  },
+  {
+    "id": "passport-index-2023-01-11",
+    "file": "passport-index-2023-01-11.csv.gz",
+    "publisher": "ilyankou/passport-index-dataset",
+    "url": "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/8cbf15385b87da40e23abf12ef784fe51287f26e/passport-index-matrix-iso3.csv",
+    "commit": "8cbf15385b87da40e23abf12ef784fe51287f26e",
+    "date": "2023-01-11",
+    "license": "MIT",
+    "sha256": "1bfbb11acacb14eccb2d70571db285caff14634da60e0cead0cf40600f6283e7"
+  },
+  {
+    "id": "passport-index-2024-01-05",
+    "file": "passport-index-2024-01-05.csv.gz",
+    "publisher": "ilyankou/passport-index-dataset",
+    "url": "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/f60da8b065e5d55ede60a68786d7ce696bdc421c/passport-index-matrix-iso3.csv",
+    "commit": "f60da8b065e5d55ede60a68786d7ce696bdc421c",
+    "date": "2024-01-05",
+    "license": "MIT",
+    "sha256": "ee7a02d4682f0926eed69561fa934475490776e62028054de0fbf34017a0766e"
+  },
+  {
+    "id": "passport-index-2025-01-12",
+    "file": "passport-index-2025-01-12.csv.gz",
+    "publisher": "ilyankou/passport-index-dataset",
+    "url": "https://raw.githubusercontent.com/ilyankou/passport-index-dataset/a46dbc872002e01f6465a69071a7ed5b6dc8fc7b/passport-index-matrix-iso3.csv",
+    "commit": "a46dbc872002e01f6465a69071a7ed5b6dc8fc7b",
+    "date": "2025-01-12",
+    "license": "MIT",
+    "sha256": "91d813d35ced91d50efe0c613b79f70ed7f797eca8b2aa67742c2ceefe336b5b"
+  },
+  {
+    "id": "passport-index-2026-02-17",
+    "file": "passport-index-2026-02-17.csv.gz",
+    "publisher": "imorte/passport-index-data",
+    "url": "https://raw.githubusercontent.com/imorte/passport-index-data/842d43ce5045a93b051af664e955310ccc9b7341/passport-index-matrix-iso3.csv",
+    "commit": "842d43ce5045a93b051af664e955310ccc9b7341",
+    "date": "2026-02-17",
+    "license": "MIT",
+    "sha256": "3d461c768cff94aa5e8da34a4709cc26aaa714ab96f6074dfc87de1c01cd247f"
+  },
+  {
+    "id": "natural-earth-countries",
+    "file": "natural-earth-countries.csv.gz",
+    "publisher": "Natural Earth",
+    "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/geojson/ne_10m_admin_0_countries.geojson",
+    "commit": "f1890d9f152c896d250a77557a5751a93d494776",
+    "date": "2022-05-13",
+    "license": "Public domain",
+    "extract": "natural-earth",
+    "sha256": "2534ddd8b9eb57c5d8c0bba023d38c3d72a9d0803f70a51d663f30a95122db2b"
+  },
+  {
+    "id": "world-bank-population",
+    "file": "world-bank-population.csv.gz",
+    "publisher": "World Bank, indicator SP.POP.TOTL",
+    "url": "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&date=2023:2025&per_page=1000",
+    "date": "2026-12-16",
+    "license": "CC BY 4.0",
+    "extract": "world-bank",
+    "sha256": "dcf245d2eafac7b46bbcb07f77bd4af9482c6b056deba74dcab4e739d23c6abf"
+  }
+]

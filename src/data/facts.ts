@@ -1,0 +1,149 @@
+// ABOUTME: Says in words what a country's place and colour mean in a scene.
+// ABOUTME: The tooltip, the screen-reader labels, and the group headings all use these words.
+import { FIRST_YEAR, type Scene } from '../scene/scene.ts';
+import type { Iso3 } from './contract.ts';
+import { capitalised, nameInText } from './country-names.ts';
+import type { Dataset, Relation } from './dataset.ts';
+
+export const NO_GROUP = 'In no group';
+export const NO_GROUPS_KNOWN = 'The groups are not known for this date';
+
+const inThousands = new Intl.NumberFormat('en', { maximumSignificantDigits: 3 });
+const inWords = new Intl.NumberFormat('en', { notation: 'compact', compactDisplay: 'long', maximumSignificantDigits: 3 });
+
+export function peopleOf(count: number): string {
+  return `${count < 1e6 ? inThousands.format(count) : inWords.format(count)} people`;
+}
+
+export const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+export function factAbout(iso3: Iso3, scene: Scene, data: Dataset): string {
+  const { layout, colour, subject, other, snapshot, direction } = scene;
+  const opens = `opens ${plural(data.openDoors(snapshot, iso3), 'door')}`;
+  const letsIn = `lets in ${plural(data.welcome(snapshot, iso3), 'passport')}`;
+  if (layout === 'by-balance') return `${opens}, ${letsIn}`;
+  if (layout === 'by-year') {
+    const series = data.noVisaSeries(iso3);
+    const [first, last] = [series[0], series.at(-1)!];
+    return `no visa needed for ${plural(last.value, 'place')}, ${first.value} in ${first.date.slice(0, 4)}`;
+  }
+  switch (colour) {
+    case 'plain':
+    case 'openness': {
+      const doors = direction === 'out' ? opens : letsIn;
+      return layout === 'by-people' ? `${doors}, ${peopleOf(data.country(iso3).population)}` : doors;
+    }
+    case 'access':
+      return data.category(data.rule(direction, snapshot, subject, iso3)).label;
+    case 'relation': {
+      const relation = data.relation(snapshot, subject, iso3);
+      return relation ? relationLabel(relation, scene, data) : data.category('-').label;
+    }
+    case 'comparison': {
+      const relation = data.compared(snapshot, subject, other!, iso3, direction);
+      return relation ? comparisonLabel(relation, scene, data) : 'One of the two';
+    }
+    case 'community':
+      return groupIn(snapshot, iso3, data);
+    case 'community-in-2014': {
+      const [then, now] = [FIRST_YEAR, snapshot].map((year) => groupIn(year, iso3, data));
+      return then === now ? `${now}, as in ${FIRST_YEAR}` : `${now}. In ${FIRST_YEAR}: ${then}`;
+    }
+  }
+}
+
+function groupIn(snapshot: string, iso3: Iso3, data: Dataset): string {
+  return data.communities(snapshot) ? (data.groupOf(snapshot, iso3)?.label ?? NO_GROUP) : NO_GROUPS_KNOWN;
+}
+
+/** Speaks to the reader about their own passport, and names any other. */
+export function relationLabel(relation: Relation, { reader, subject }: Scene, data: Dataset): string {
+  const isReader = subject === reader;
+  const name = nameInText(data.country(subject));
+  return {
+    both: 'Open both ways',
+    out: isReader ? 'Open to you only' : `Open to ${name}, not to them`,
+    in: isReader ? 'Open to them only' : `Open to them, not to ${name}`,
+    neither: 'Closed both ways',
+    unknown: data.category('?').label,
+  }[relation];
+}
+
+export function comparisonLabel(relation: Relation, { subject, other, direction }: Scene, data: Dataset): string {
+  const [first, second] = [subject, other!].map((iso3) => nameInText(data.country(iso3)));
+  const isOut = direction === 'out';
+  return {
+    both: isOut ? 'Open to both' : 'Let in by both',
+    out: isOut ? `Open to ${first} only` : `Let in by ${first} only`,
+    in: isOut ? `Open to ${second} only` : `Let in by ${second} only`,
+    neither: isOut ? 'Open to neither' : 'Let in by neither',
+    unknown: data.category('?').label,
+  }[relation];
+}
+
+/** How many countries of a group stand in each relation to the subject, in one line. */
+export function relationSummary(members: Iso3[], scene: Scene, data: Dataset): string {
+  const { snapshot, subject, reader } = scene;
+  const count = Map.groupBy(members, (iso3) => data.relation(snapshot, subject, iso3));
+  const who = subject === reader ? 'you' : nameInText(data.country(subject));
+  const parts: [Relation, string][] = [
+    ['both', 'both ways'], ['out', `to ${who} only`], ['in', 'to them only'],
+    ['neither', 'closed'], ['unknown', 'unknown'],
+  ];
+  return parts.filter(([relation]) => count.has(relation)).map(([relation, words]) => `${count.get(relation)!.length} ${words}`).join(', ');
+}
+
+/** One entry rule as a sentence, from one passport to one country. */
+export function ruleInWords(passport: Iso3, destination: Iso3, snapshot: string, data: Dataset): string {
+  const [from, to] = [passport, destination].map((iso3) => nameInText(data.country(iso3)));
+  const start = `With a passport from ${from}, ${to}`;
+  switch (data.access(snapshot, passport, destination)) {
+    case 'F': return `${start} needs no visa.`;
+    case 'A': return `${start} gives a visa on arrival.`;
+    case 'T': return `${start} needs a short online registration before travel, and no visa.`;
+    case 'E': return `${start} needs an e-visa, applied for online before travel.`;
+    case 'R': return `${start} needs a visa before travel.`;
+    case 'N': return `${start} refuses entry.`;
+    case 'C': return `${start} had closed its border because of the pandemic.`;
+    case 'V': return `${start} gave a visa on arrival or an e-visa. The source did not say which.`;
+    case '-': return `${capitalised(from)} is the passport’s own country.`;
+    case '?': return `There is no data for ${to} with a passport from ${from} on this date.`;
+  }
+}
+
+/** One sentence for the whole scene. It names the visual for screen readers and captions it for everyone. */
+export function sceneTitle({ layout, colour, subject, other, direction, snapshot }: Scene, data: Dataset): string {
+  const name = nameInText(data.country(subject));
+  const second = other ? nameInText(data.country(other)) : 'another country';
+  const isOut = direction === 'out';
+  const date = data.snapshot(snapshot).date.slice(0, 4);
+  if (layout === 'matrix') return `Every passport against every destination, ${date}`;
+  if (layout === 'by-balance') return `Doors each passport opens against passports each country lets in, ${date}`;
+  if (layout === 'by-year') return 'Places each passport enters without a visa, year by year';
+
+  if (colour === 'community-in-2014' && layout === 'by-community') return `The groups of ${date}, coloured by each country’s group in ${FIRST_YEAR}`;
+
+  const topic = {
+    plain: 'country',
+    openness: isOut ? 'how many doors each passport opens' : 'how many passports each country lets in',
+    access: isOut ? `what a passport from ${name} needs to enter` : `what each passport needs to enter ${name}`,
+    relation: `whether doors are open both ways with ${name}`,
+    comparison: isOut ? `what opens to ${name} and to ${second}` : `which passports ${name} and ${second} let in`,
+    community: 'which countries open their doors to each other',
+    'community-in-2014': `which countries opened their doors to each other in ${FIRST_YEAR}`,
+  }[colour];
+  const arrangement = {
+    map: 'The world by',
+    tiles: 'One tile per country by',
+    'by-access': 'Countries queued by',
+    'by-relation': 'Countries sorted by',
+    'by-comparison': 'Countries sorted by',
+    'by-community': 'Groups of countries by',
+    'by-region': 'Regions of the world by',
+    'by-doors': 'Bars ranked by',
+    'by-people': 'Bars as wide as populations, ranked by',
+  }[layout];
+  // These colours name their own year.
+  if (colour === 'community-in-2014') return `${arrangement} ${topic}`;
+  return `${arrangement} ${topic}, ${date}`;
+}
