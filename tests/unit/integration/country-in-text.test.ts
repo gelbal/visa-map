@@ -13,6 +13,8 @@ import SentenceWithPanel from './SentenceWithPanel.svelte';
 let countries: Country[];
 beforeAll(async () => {
   countries = (await loadSite('/')).data.countries;
+  // The word stands somewhere else in the fallback font.
+  await document.fonts.load('1rem Overpass');
 });
 
 async function renderSentence(iso3 = 'NLD') {
