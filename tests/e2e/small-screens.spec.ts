@@ -212,7 +212,8 @@ test('swiping over a picture scrolls the page, and a tap shows a country', async
   const finger = await context.newCDPSession(site);
   const before = await site.evaluate(() => scrollY);
   await finger.send('Input.synthesizeScrollGesture', { x: x + 100, y: y + 200, yDistance: -150, gestureSourceType: 'touch' });
-  expect(await site.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
+  // The browser scrolls first and tells the page a moment later.
+  await expect.poll(() => site.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
   await expect(site.getByRole('tooltip')).toHaveCount(0);
   await site.locator('[data-iso3="BRA"]').tap();
   await expect(site.getByRole('tooltip')).toContainText('Brazil');
