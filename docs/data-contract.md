@@ -12,7 +12,7 @@ Country identity is **ISO 3166-1 alpha-3** everywhere (`XKX` for Kosovo). Names 
 - `comparable.opensDoor`: door counts (`F`+`A`+`T`) mean the same thing as in the latest snapshot. `comparableWithLatest` repeats this value.
 - `comparable.visaFree`: visa-free and ETA counts (`F`+`T`) mean the same thing as in the latest snapshot. True for every snapshot at present.
 - `pandemic` is true for `2020-11`, `2021` and `2022`, when border closures hide the usual rules. Draw these apart from the others.
-- `2026-02` is the last full collection by the source. `2026-12`, the latest, is the same matrix plus the rule changes in `corrections.json`. Only `2026-12` has `correctedCorridors`, the number of corridors changed. Show that number and the date wherever a count is presented as current.
+- `2026-02` is the last full collection by the source. `2026-12`, the latest, is the same matrix plus the rule changes in `corrections.json`. Only `2026-12` has `correctedCorridors`, the number of corridors changed. The page lists the corrections with their dates and sources under "How the doors are counted".
 - Door counts per destination jump between years because the source moved whole destinations between visa on arrival and e-visa. Over time, use visa-free and ETA counts. If a door count must be shown over time, use the world total, from 2023 on.
 - `categories[].opensDoor` is `true`, `false` or `null`. `null` means "cannot say": never count it as open or closed.
 
@@ -43,7 +43,7 @@ One string per passport, one character per destination, in `order`. Character co
 `{ method, snapshots: { "<id>": { modularity, stability, groups: [{ id, members: [iso3...], confidence: { iso3: 0..1 }, makeup: { region: count } }], ungrouped: [iso3...], order: [iso3...] } } }`
 
 - Group `id` is stable across snapshots, so a colour can be tied to it: `west`, `commonwealth`, `eurasia`, `west-africa`, `gulf`, `south-asia`, `sudan-syria`. Not every group exists in every snapshot. Groups are listed largest first, and groups of equal size in the order given here.
-- Groups have no names. The page calls each one by its colour (`communityNames` in `src/colour/palette.ts`) and shows its largest members, because no region describes all of them. `makeup` counts the members per UN region, largest first. Never show a group `id` on the page.
+- Groups have no names. The page calls each one by its colour (`communityNames` in `src/colour/palette.ts`) and says on which continents its members are, because no region describes all of them. `makeup` counts the members per UN region, largest first. Never show a group `id` on the page.
 - `order` lists all 199 countries for the matrix view: group by group, largest first, then by open doors, with the ungrouped countries last.
 - `modularity` is the score of the split, where 0 is no better than chance. `stability` says how much the runs agree, where 1 is identical.
 - `confidence` is the share of runs in which the country landed with most of its group. Below the finding `method-confidence-cutoff`, a country stands between groups. `method-runs` is the number of runs.

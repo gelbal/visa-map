@@ -52,6 +52,17 @@ test('picks with a click or tap', async () => {
   expect(onpick).toHaveBeenCalledExactlyOnceWith('TUR');
 });
 
+test('an emptied field changes nothing where there has to be a country', async () => {
+  const onpick = vi.fn();
+  await render(PassportPicker, { countries, value: 'TUR', label: 'Passport', canClear: false, onpick });
+  const input = page.getByRole('combobox', { name: 'Passport' });
+  await input.click();
+  await userEvent.keyboard('{Backspace}{Enter}');
+  expect(onpick).not.toHaveBeenCalled();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(input).toHaveValue('Türkiye');
+});
+
 test('Escape closes the list and brings back the chosen country', async () => {
   const { input, onpick } = await renderPicker('TUR');
   await expect.element(input).toHaveValue('Türkiye');

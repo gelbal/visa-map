@@ -17,7 +17,8 @@ ABOUTME: src/data/slots.ts says where in the text a country stands.
   const parts = $derived(partsOf(text, { reader, other }));
 </script>
 
-{#each parts as part, i (i)}{#if typeof part === 'string'}{part}{:else}<CountryInText
+<!-- A country keeps its button, and the focus on it, when the next name brings a "The" that starts the sentence. -->
+{#each parts as part, i (typeof part === 'string' ? i : part.who)}{#if typeof part === 'string'}{part}{:else}<CountryInText
       name={part.country.name}
       tone={part.who}
       panel={panels[part.who]!}

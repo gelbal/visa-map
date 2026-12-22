@@ -33,7 +33,7 @@ make dev
 data/raw  →  pipeline/ (Python)  →  public/data/*.json  →  src/ (Svelte, TypeScript)  →  dist/
 ```
 
-The two halves meet only at the files described in [`docs/data-contract.md`](docs/data-contract.md). Every number in the story comes from `findings.json` by its id. The build stops if an id is missing, or if a claim that a headline depends on is no longer true.
+The two halves meet only at the files described in [`docs/data-contract.md`](docs/data-contract.md). The findings that are the same for every reader come from `findings.json` by their id. The counts for a chosen passport are made from the matrices in the browser. The build stops if an id is missing, or if a claim that a headline depends on is no longer true.
 
 | Read this | For |
 |---|---|

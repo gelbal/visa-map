@@ -30,7 +30,7 @@ One mark per country survives every scene. The reader's is orange from the first
 | 5 | `both-directions` | Letting everyone in does not mean being let in everywhere | by-balance | openness | Scatter. Across: doors the passport opens. Up: passports the country admits. Diagonal where they are equal. Outliers named, reader named. Marks that would cover each other move apart, by five doors at most, and the text says so |
 | 6a | `two-doors` | What one-way means | tiles | relation, spotlight on the reader's examples | An arrow for each kind of door the reader has: both ways, out, in. Each stated in words |
 | 6b | `one-way` | The reader's doors by direction | by-relation | relation | Four counted blocks |
-| 7a | `groups` | Two-way doors form a few large groups, much tighter than chance would give | by-community | community | Colour name, count and largest members of each; countries between groups marked |
+| 7a | `groups` | Two-way doors form a few large groups, much tighter than chance would give | by-community | community | Colour name, count and continents of each; countries between groups marked |
 | 7b | `groups-on-the-map` | The groups mostly follow the map, with exceptions | map | community | Names on the countries that the text mentions: those in a group from elsewhere, and two regions that are divided. How many of the reader's neighbours are in the same group |
 | 8a | `every-rule` | Open doors mostly go both ways inside a group, and one way between groups | matrix | relation of each pair | Every passport against every destination, ordered by group. Share of doors open written in each block. The reader's row and column outlined in orange |
 | 8b | `between-groups` | The same thing for the reader | by-community | relation | Counts per group |
@@ -55,7 +55,7 @@ One mark per country survives every scene. The reader's is orange from the first
 - An arrow runs the way people may travel, and its head stays clear of the tile it points at.
 - A picture is offered only for the years whose data can answer it. A pandemic closure is a lighter grey than a refusal, because it was not for good.
 - The keyboard reaches everything a pointer does. Arrows move to a neighbour, a letter to the next country that starts with it.
-- Groups go by their colours. The first scene that uses them shows the members as tiles, and the three largest in words. Where the tiles have another colour, a mark of the group's colour stands before its name.
+- Groups go by their colours. The first scene that uses them shows the members as tiles, and their continents in words. Where the tiles have another colour, a mark of the group's colour stands before its name.
 - The reader's country stands in a sentence on every page, highlighted in the orange it has in the picture. Pressing it opens a field with every country, right there in the text. The second country of a comparison works the same way in a paler orange. There is no separate key for either, and a list about one country, or about two, leaves them out.
 - No text explains how to use the page. A control has to look like one.
 - The text says "I" or uses the passive, never "we": one person made this.

@@ -72,14 +72,16 @@ ABOUTME: Plain radio buttons underneath, so arrow keys and screen readers work a
 
   span {
     display: block;
-    padding: 0.6rem 0.7rem 0.45rem;
+    padding: 0.75rem 0.7rem 0.6rem;
     background: var(--hover);
     font-size: 0.95rem;
     line-height: 1.2;
   }
 
-  label:hover span {
-    background: var(--line);
+  @media (hover: hover) {
+    label:hover span {
+      background: var(--line);
+    }
   }
 
   input:checked + span {

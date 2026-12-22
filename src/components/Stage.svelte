@@ -4,6 +4,7 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
 -->
 <script lang="ts">
   import type { Iso3 } from '../data/contract.ts';
+  import { nameInText } from '../data/country-names.ts';
   import { sceneTitle } from '../data/facts.ts';
   import type { Site } from '../data/load.ts';
   import { EXPLORER } from '../scene/steps.ts';
@@ -27,9 +28,10 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
     if (passport !== destination) store.explore({ subject: passport, other: destination });
   }
 
-  /** The step is left as an entry of its own in the browser's history, so Back returns to it. */
+  /** The step is left as an entry of its own in the browser's history, so Back returns to it, and to the line that was read. */
   function takeAlong(event: MouseEvent) {
     event.preventDefault();
+    history.replaceState({ ...history.state, left: { top: scrollY, width: innerWidth } }, '', location.href);
     history.pushState({ cameFrom: store.step }, '', location.href);
     store.enterExplorer(EXPLORER);
     document.getElementById(EXPLORER)!.scrollIntoView();
@@ -56,6 +58,8 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
         onpick={isExploring ? pairWith : undefined}
         onpickpair={isExploring ? pairInGrid : undefined}
       />
+    {:else}
+      <p class="loading" data-needs-script>The picture is loading. Until it is here, the story follows {nameInText(data.country(scene.reader))}.</p>
     {/if}
     <noscript><p>A moving picture stands here when JavaScript runs. The story reads without it.</p></noscript>
   </div>
@@ -98,6 +102,24 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
     min-height: 0;
   }
 
+  /* On a quick connection the picture is there before anybody could read this. */
+  .loading {
+    margin: 1rem 0;
+    color: var(--quiet-ink);
+    font-size: 0.95rem;
+    animation: appear 300ms 700ms backwards;
+  }
+
+  :global(body:has(.load-error)) .loading {
+    display: none;
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
   @media (max-width: 52rem) and (orientation: portrait), (max-width: 30rem) {
     /* The picture takes only the height it needs, so the words get the rest of the screen. */
     .panel {
@@ -107,8 +129,11 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
       pointer-events: auto;
     }
 
-    .panel.low {
-      height: 43svh;
+    /* On the lowest screens, and with large text, the legend needs the rest. Story.svelte lands its words by the same rule. */
+    @media (min-height: 28rem) {
+      .panel.low {
+        height: 43svh;
+      }
     }
 
     .panel.exploring {
@@ -123,6 +148,15 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
       width: 100%;
       font-size: 0.85rem;
       text-align: left;
+    }
+  }
+
+  /* See App.svelte: the words pass over a picture as high as the screen. */
+  @media (max-width: 30rem) and (max-height: 17rem) {
+    .panel,
+    .panel.low,
+    .panel.exploring {
+      height: 100svh;
     }
   }
 </style>

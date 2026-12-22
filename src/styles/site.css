@@ -29,11 +29,20 @@
   /* The passport the reader compares theirs with. */
   --compared: #ffd9b0;
   --on-selected: #12241a;
+  /* The margins of the page, also beside the notch of a phone that is held sideways. */
+  --edge: clamp(1rem, 3.5vw, 3.25rem);
+  --left-edge: max(var(--edge), env(safe-area-inset-left));
+  --right-edge: max(var(--edge), env(safe-area-inset-right));
   color: var(--ink);
   background: var(--paper);
   font-family: 'Overpass', system-ui, sans-serif;
   font-size: 112.5%;
   line-height: 1.5;
+  /* Phones would enlarge some of the text when they are held sideways. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* CountryPanel.svelte keeps the reader's place when the text above changes, in every browser. Two corrections would add up. */
+  overflow-anchor: none;
 }
 
 *,
@@ -72,7 +81,7 @@ a {
   bottom: 0;
   left: 0;
   margin: 0;
-  padding: 0.75rem clamp(1rem, 3.5vw, 3.25rem);
+  padding: 0.75rem var(--right-edge) max(0.75rem, env(safe-area-inset-bottom)) var(--left-edge);
   background: var(--ink);
   color: var(--paper);
   line-height: 1.35;

@@ -8,6 +8,8 @@ export interface Group {
   members: string[];
   /** A second, lighter text under the name. */
   detail?: string;
+  /** The part of the detail that matters most, for a picture without room for all of it. */
+  shortDetail?: string;
   /** Drawn before the name, when the tiles themselves have another colour. */
   colour?: string;
 }
@@ -34,6 +36,9 @@ const LARGEST_CELL = 44;
 const SMALLEST_CELL = 4.5;
 /** Details may not make the tiles smaller than this. */
 const SMALLEST_CELL_WITH_DETAILS = 8;
+const SMALLEST_CELL_WITH_SHORT_DETAILS = 5.5;
+/** Names of this size are the last resort, because they let more columns stand side by side. */
+const SMALLEST_LABEL = 11;
 const CELL_STEP = 0.5;
 /** Share of a cell that the tile covers; the rest is the gap between tiles. */
 const TILE_SHARE = 0.9;
@@ -48,15 +53,24 @@ const COLUMN_GAP = 1.5;
 export function packGroups(groups: Group[], box: Box): PackedGroups {
   const widestLabel = Math.max(...groups.map(({ text, members, colour }) => textWidth(`${text} ${members.length}`, 1) + (colour ? SWATCH_SHARE : 0)));
   const labelSize = Math.min(isNarrow(box) ? 14 : 19, box.width / widestLabel);
-  const columnGap = labelSize * COLUMN_GAP;
-  const mostColumns = Math.max(1, Math.floor((box.width + columnGap) / (widestLabel * labelSize + columnGap)));
+  const smallLabel = Math.min(labelSize, SMALLEST_LABEL);
+  const shortened = groups.map(({ shortDetail, ...group }) => ({ ...group, detail: shortDetail ?? group.detail }));
   const withoutDetails = groups.map(({ detail, ...group }) => group);
 
-  // The tiles come first: a small picture has no details.
-  for (const [content, smallest] of [[groups, SMALLEST_CELL_WITH_DETAILS], [withoutDetails, SMALLEST_CELL]] as const) {
+  // The tiles come first: a small picture has short details or none.
+  const attempts = [
+    { content: groups, smallest: SMALLEST_CELL_WITH_DETAILS, size: labelSize },
+    { content: shortened, smallest: SMALLEST_CELL_WITH_SHORT_DETAILS, size: labelSize },
+    { content: shortened, smallest: SMALLEST_CELL_WITH_SHORT_DETAILS, size: smallLabel },
+    { content: withoutDetails, smallest: SMALLEST_CELL, size: labelSize },
+    { content: withoutDetails, smallest: SMALLEST_CELL, size: smallLabel },
+  ];
+  for (const { content, smallest, size } of attempts) {
+    const columnGap = size * COLUMN_GAP;
+    const mostColumns = Math.max(1, Math.floor((box.width + columnGap) / (widestLabel * size + columnGap)));
     for (let cell = LARGEST_CELL; cell >= smallest; cell -= CELL_STEP) {
       for (let columns = 1; columns <= mostColumns; columns++) {
-        const packed = pack(content, box, cell, columns, labelSize);
+        const packed = pack(content, box, cell, columns, size);
         if (packed) return packed;
       }
     }

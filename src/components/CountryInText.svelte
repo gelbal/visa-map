@@ -7,9 +7,19 @@ ABOUTME: The name is ordinary text, so the sentence also reads without JavaScrip
 
   /** `panel` is the id of the CountryPanel that changes this country. */
   let { name, tone, panel }: { name: string; tone: Who; panel: string } = $props();
+
+  /** The page arrives with its text before it can respond. A panel that opened then would stand empty, so the word waits. */
+  const isPrerendered = typeof window === 'undefined';
 </script>
 
-<button type="button" class={tone} popovertarget={panel} aria-label={`${name}, change country`}
+<!-- Safari does not focus a button that is pressed, and the panel opens over the word that has the focus and returns to it. -->
+<button
+  type="button"
+  class={tone}
+  popovertarget={isPrerendered ? undefined : panel}
+  disabled={isPrerendered}
+  aria-label={isPrerendered ? undefined : `${name}, change country`}
+  onclick={({ currentTarget }) => currentTarget.focus()}
   >{name}<svg viewBox="0 0 12 8" aria-hidden="true" data-needs-script><path d="M1.5 1.5L6 6L10.5 1.5" /></svg></button>
 
 <style>
@@ -29,15 +39,26 @@ ABOUTME: The name is ordinary text, so the sentence also reads without JavaScrip
     forced-color-adjust: none;
   }
 
+  /* Nothing happens on a press yet. */
+  button:disabled {
+    cursor: auto;
+  }
+
+  button:disabled svg {
+    visibility: hidden;
+  }
+
   .other {
     background: var(--compared);
     outline: 1.5px solid var(--ink);
     outline-offset: -1.5px;
   }
 
-  button:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
+  @media (hover: hover) {
+    button:hover {
+      text-decoration: underline;
+      text-underline-offset: 0.18em;
+    }
   }
 
   button:focus-visible {
@@ -49,7 +70,7 @@ ABOUTME: The name is ordinary text, so the sentence also reads without JavaScrip
   button::after {
     content: '';
     position: absolute;
-    inset: -0.5em 0;
+    inset: -0.6em 0;
   }
 
   svg {

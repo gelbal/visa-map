@@ -34,7 +34,7 @@ const GROUP_GAP = 3;
 export function layMatrix({ groups, ungrouped, order }: CommunitySnapshot, codes: Iso3[], box: Box): MatrixPlan {
   const narrow = isNarrow(box);
   const markWidth = narrow ? 7 : 12;
-  const margin = narrow ? { left: 94, top: 12 } : { left: 200, top: 44 };
+  const margin = narrow ? { left: 94, top: 26 } : { left: 200, top: 44 };
   const sizes = [...groups.map(({ members }) => members.length), ungrouped.length].filter((size) => size > 0);
 
   const side = Math.min(box.width - margin.left, box.height - margin.top);

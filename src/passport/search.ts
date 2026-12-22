@@ -4,7 +4,8 @@ import type { Country } from '../data/contract.ts';
 import { aliases } from './aliases.ts';
 
 export function searchPassports(countries: Country[], text: string): Country[] {
-  const wanted = simplify(text);
+  // The sentences write "the Netherlands", and the list writes "Netherlands".
+  const wanted = simplify(text).replace(/^the (?=.)/, '');
   const byName = countries.toSorted((a, b) => alphabet.compare(a.name, b.name));
   if (wanted === '') return byName;
   return byName

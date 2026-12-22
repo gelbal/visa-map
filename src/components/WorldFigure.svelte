@@ -56,7 +56,9 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   let activeIndex = $state(-1);
   let activeCell = $state.raw<Cell>();
 
-  const box = $derived({ width, height });
+  const USUAL_TEXT = 18;
+  const textScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / USUAL_TEXT;
+  const box = $derived({ width, height, textScale });
   const mapHeight = $derived(Math.min(height - legendRoom(box), Math.round(width * WORLD_RATIO)));
   const world = $derived(projectWorld(topology, data.countries, { width, height: mapHeight }));
   const target = $derived(arrange(scene, data, world, box));
@@ -207,7 +209,7 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
     onpointerdown={pointAt}
     onpointermove={pointAt}
     onpointercancel={stopPointing}
-    onpointerleave={({ pointerType }) => pointerType === 'mouse' && stopPointing()}
+    onpointerleave={({ pointerType }) => pointerType !== 'touch' && stopPointing()}
     {onfocus}
     onblur={stopPointing}
     onclick={(event) => {
@@ -232,7 +234,7 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
     <path class="land outlined" aria-hidden="true" d={world.noData} fill={palette.unknown} transform={cameraTransform} />
 
     <g class={['around', { waiting: !now.settled }]} aria-hidden="true">
-      {#each now.under as { kind, d } (kind + d)}
+      {#each now.under as { kind, d }}
         <path class={kind} {d} />
       {/each}
     </g>
@@ -276,7 +278,7 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
     </g>
 
     <g class={['around', { waiting: !now.settled }]} aria-hidden="true">
-      {#each highlight?.over ?? now.over as { kind, d } (kind + d)}
+      {#each highlight?.over ?? now.over as { kind, d }}
         {#if kind === 'link'}<path class="link-casing" {d} />{/if}
         <path class={kind} {d} />
       {/each}
@@ -322,15 +324,17 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
     width: 100%;
     height: 100%;
     overflow: hidden;
+    /* Phones would flash the whole picture when a country is tapped. */
+    -webkit-tap-highlight-color: transparent;
   }
 
   .can-pick {
     cursor: pointer;
   }
 
-  /* A finger drags the magnifier across the grid instead of scrolling the page. */
+  /* A finger drags the magnifier across the grid instead of scrolling the page. Two fingers still enlarge the page. */
   .is-grid {
-    touch-action: none;
+    touch-action: pinch-zoom;
   }
 
   /* Browsers draw their own ring around a drawing that was tapped. */
@@ -531,13 +535,16 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   }
 
   .legend {
+    /* Larger letters in the browser make the legend larger, up to 1.5 times, so the picture keeps some room. */
+    --rem: min(1rem, 27px);
+
     position: absolute;
     right: 0;
     bottom: 0;
     left: 0;
-    padding-top: 0.6rem;
+    padding-top: calc(0.6 * var(--rem));
     background: var(--paper);
-    font-size: 0.85rem;
+    font-size: calc(0.85 * var(--rem));
     line-height: 1.35;
     pointer-events: none;
   }
@@ -568,15 +575,15 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
 
   @media (max-width: 52rem) and (orientation: portrait), (max-width: 30rem) {
     .legend {
-      padding-top: 0.4rem;
-      font-size: 0.7rem;
+      padding-top: calc(0.4 * var(--rem));
+      font-size: calc(0.7 * var(--rem));
     }
   }
 
   @media (max-height: 24rem) {
     .legend {
-      padding-top: 0.4rem;
-      font-size: 0.62rem;
+      padding-top: calc(0.4 * var(--rem));
+      font-size: calc(0.67 * var(--rem));
     }
   }
 </style>

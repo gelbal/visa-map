@@ -3,7 +3,7 @@
 import type { Country, Iso3 } from './contract.ts';
 
 const WITH_ARTICLE = new Set<Iso3>([
-  'ARE', 'BHS', 'CAF', 'COD', 'COM', 'DOM', 'GBR', 'GMB', 'MDV', 'MHL', 'NLD', 'PHL', 'SLB', 'USA',
+  'ARE', 'BHS', 'CAF', 'COM', 'DOM', 'GBR', 'GMB', 'MDV', 'MHL', 'NLD', 'PHL', 'SLB', 'USA',
 ]);
 
 /** What comes before the name inside a sentence, with its space. */

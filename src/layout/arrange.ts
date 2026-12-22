@@ -2,7 +2,9 @@
 // ABOUTME: The only module that knows which layout belongs to which scene.
 import type { Iso3 } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
-import { comparisonLabel, groupName, largestOf, NO_GROUP, NO_GROUPS_KNOWN, relationLabel, relationSummary } from '../data/facts.ts';
+import { comparisonLabel, groupName, NO_GROUP, NO_GROUPS_KNOWN, relationLabel, relationSummary, twoWayDoors } from '../data/facts.ts';
+import { capitalised } from '../data/country-names.ts';
+import { spreadOf } from '../data/sentences.ts';
 import type { Camera, WorldMap } from '../geometry/world.ts';
 import { isLit, type Scene } from '../scene/scene.ts';
 import { hasLegend, legendFor, type LegendContent } from '../colour/legend.ts';
@@ -11,10 +13,10 @@ import { palette } from '../colour/palette.ts';
 import { mostImportant, pictureBalance, pictureBars, pictureYears, textSizes, type Picture } from './chart-pictures.ts';
 import { drawNames, frame, pin, rectOf, segment, type Stroke, type Words } from './drawing.ts';
 import { DETAIL_SIZE, packGroups, SWATCH_SHARE, type Group } from './groups.ts';
-import { LINE_HEIGHT, overlap, placeLabels, textWidth, wrapText, type Rect } from './labels.ts';
+import { LINE_HEIGHT, placeLabels, textWidth, wrapText, type Rect } from './labels.ts';
 import { layMap } from './map.ts';
 import { layMatrix, type MatrixPlan } from './matrix.ts';
-import { ABSENT, between, blendPlacements, isLow, isNarrow, type Box, type Placement } from './placement.ts';
+import { ABSENT, between, blendPlacements, isLow, isNarrow, type Box, type Placement, type Point } from './placement.ts';
 import tileGrid from './tile-grid.json' with { type: 'json' };
 import { layTiles, type TileGrid } from './tiles.ts';
 
@@ -27,25 +29,32 @@ export interface Arrangement extends Picture {
 
 /** Height that nearly every legend fits in, kept free under the picture. */
 export function legendRoom(box: Box): number {
-  if (isLow(box)) return 45;
-  return isNarrow(box) ? 74 : 60;
+  const room = isLow(box) ? 45 : isNarrow(box) ? 74 : 60;
+  return room * legendScale(box);
 }
+
+/** A legend grows with the text size that readers set in their browser, up to the limit that WorldFigure.svelte sets too. */
+const LARGEST_LEGEND = 1.5;
+const legendScale = ({ textScale = 1 }: Box) => Math.min(textScale, LARGEST_LEGEND);
 
 /** The sizes of the legend in Legend.svelte and WorldFigure.svelte, in pixels: the usual ones, and those for the lowest screens. */
 const LEGEND = { padding: 11, line: 22.5, text: 15.3, swatch: 25, gap: 20 };
-const LOW_LEGEND = { padding: 7, line: 17, text: 11.2, swatch: 21, gap: 20 };
+const LOW_LEGEND = { padding: 7, line: 18.1, text: 12.1, swatch: 21, gap: 20 };
 
 /** How high the entries of a legend are once they are wrapped, by the same estimate of text that places names. */
 export function legendHeight({ entries }: LegendContent, box: Box): number {
   const sizes = isLow(box) ? LOW_LEGEND : LEGEND;
+  const width = box.width / legendScale(box);
   const widths = entries.map(({ text }) => sizes.swatch + textWidth(text, sizes.text));
   if (widths.length === 0) return 0;
   let [lines, used] = [1, 0];
   for (const entry of widths) {
-    if (used > 0 && used + entry > box.width) [lines, used] = [lines + 1, 0];
+    if (used > 0 && used + entry > width) [lines, used] = [lines + 1, 0];
+    // One entry can be longer than a line.
+    lines += Math.max(1, Math.ceil((entry - sizes.swatch) / (width - sizes.swatch))) - 1;
     used += entry + sizes.gap;
   }
-  return sizes.padding + lines * sizes.line;
+  return (sizes.padding + lines * sizes.line) * legendScale(box);
 }
 
 export function arrange(scene: Scene, data: Dataset, world: WorldMap, box: Box): Arrangement {
@@ -113,10 +122,10 @@ function pictureMap(scene: Scene, data: Dataset, world: WorldMap, box: Box): Pic
   const placed = placeLabels(names.filter(isInside), { marks }, { width: box.width, height: bottom }, normal, { reach });
   const { over, words } = drawNames(placed, normal);
   // The name of a small country may stand on its neighbour, so a pin marks the country that is meant.
-  const pinned = placed.filter(({ mark, rect }) => ![rect, ...marks].some((other) => overlap(mark, other)));
-  const pins = pinned.map(({ mark }): Stroke => ({
-    kind: 'pin', d: pin({ x: (mark.left + mark.right) / 2, y: (mark.top + mark.bottom) / 2 }),
-  }));
+  const middles = placed.map(({ mark, rect }) => ({ x: (mark.left + mark.right) / 2, y: (mark.top + mark.bottom) / 2, rect }));
+  const covers = ({ left, right, top, bottom }: Rect, { x, y }: Point) => left <= x && x <= right && top <= y && y <= bottom;
+  const pinned = middles.filter(({ rect, ...middle }) => ![rect, ...marks].some((other) => covers(other, middle)));
+  const pins = pinned.map((middle): Stroke => ({ kind: 'pin', d: pin(middle) }));
   return { placements, under: [], over: [...over, ...pins], words, bottom };
 }
 
@@ -215,7 +224,7 @@ function pictureMatrix(scene: Scene, data: Dataset, box: Box): Picture & { matri
   const middles = ends.map(({ start, end }) => (start + end) / 2);
 
   const names = [...found.groups.map(({ id }) => groupName(id)), NO_GROUP];
-  const [largest, labelGap] = isNarrow(box) ? [11, 20] : [15, 22];
+  const [largest, labelGap] = isNarrow(box) ? [12, 20] : [15, 22];
   // A phone has room for the names, but not for the number of members too.
   const wrapNames = (size: number) =>
     blocks.map(({ count }, i) => wrapText(isNarrow(box) ? names[i] : `${names[i]} ${count}`, left - labelGap - 4, size));
@@ -235,15 +244,19 @@ function pictureMatrix(scene: Scene, data: Dataset, box: Box): Picture & { matri
     if (Math.abs(target - middle) < lineHeight / 2) return [];
     return [{ kind: 'leader', d: segment(left - labelGap + 2, middle, left - LEADER_END, target) }];
   });
-  const captions: Words[] = isNarrow(box) ? [] : [
+  const captions: Words[] = isNarrow(box) ? [
+    { kind: 'tick', text: 'Passport', x: left - labelGap, y: top - 14, size: textSizes(box).small, anchor: 'end' },
+    { kind: 'tick', text: 'Place to enter, % open', x: left, y: top - 14, size: textSizes(box).small },
+  ] : [
     { kind: 'tick', text: 'Passport', x: left - 22, y: top - 12, size: labelSize, anchor: 'end' },
     { kind: 'tick', text: 'Destination, in the same order', x: left, y: top - 20, size: labelSize },
   ];
   const shares = data.doorShares(scene.snapshot).flatMap(({ shares: row }, i) => row.flatMap((share, j): Words[] => {
-    const room = Math.min(ends[i].end - ends[i].start, ends[j].end - ends[j].start);
-    const size = Math.min(26, room * 0.42);
-    if (size < 9) return [];
-    return [{ kind: 'share', text: `${Math.round(share)}%`, x: left + middles[j], y: top + middles[i] + size * 0.35, size, anchor: 'middle' }];
+    const [height, width] = [ends[i].end - ends[i].start, ends[j].end - ends[j].start];
+    const text = `${Math.round(share)}%`;
+    const size = Math.max(SMALLEST_SHARE, Math.min(26, height * 0.42, width * 0.42));
+    if (size * LINE_HEIGHT > height || textWidth(text, size) > width) return [];
+    return [{ kind: 'share', text, x: left + middles[j], y: top + middles[i] + size * 0.35, size, anchor: 'middle' }];
   }));
 
   const own = starts[order.indexOf(scene.reader)];
@@ -258,6 +271,9 @@ function pictureMatrix(scene: Scene, data: Dataset, box: Box): Picture & { matri
     bottom: top + side,
   };
 }
+
+/** The smallest figure in a block that can be read on a phone, in pixels. A block without room for it shows only its colours. */
+const SMALLEST_SHARE = 11;
 
 /** Where a leader line stops, just before the marks of the rows. */
 const LEADER_END = 11;
@@ -299,7 +315,7 @@ function groupsOf(scene: Scene, data: Dataset): Group[] {
       ];
       if (colour === 'relation') return groups.map((group) => sortByRelation(group, scene, data));
       if (spotlight.length > 0) return groups.map((group) => spotlightFirst(group, spotlight, data));
-      return isColoured ? groups.map((group) => ({ ...group, detail: largestMembers(group.members, data) })) : groups;
+      return isColoured ? groups.map((group) => withContinents(group, data)) : groups;
     }
     default: {
       const byRegion = Map.groupBy(data.countries, (country) => country.region);
@@ -308,17 +324,16 @@ function groupsOf(scene: Scene, data: Dataset): Group[] {
   }
 }
 
+function withContinents(group: Group, data: Dataset): Group {
+  const detail = capitalised(spreadOf(group.members, data));
+  return { ...group, detail, shortDetail: detail.split(/,| and /)[0] };
+}
+
 /** Members in the same relation stand together, so their number can be seen and not only read. */
 function sortByRelation({ members, ...group }: Group, scene: Scene, data: Dataset): Group {
   const order = [undefined, 'both', 'out', 'in', 'neither', 'unknown'];
   const rank = (iso3: Iso3) => order.indexOf(data.relation(scene.snapshot, scene.subject, iso3));
-  return { ...group, members: members.toSorted((a, b) => rank(a) - rank(b)), detail: relationSummary(members, scene, data) };
-}
-
-/** Tiles carry codes and a colour is no description, so the largest members say who is in a group. */
-function largestMembers(members: readonly Iso3[], data: Dataset): string {
-  const largest = largestOf(members, data).map((iso3) => data.country(iso3).name);
-  return new Intl.ListFormat('en-GB').format([...largest, `${members.length - largest.length} more`]);
+  return { ...group, members: members.toSorted((a, b) => rank(a) - rank(b)), detail: relationSummary(members, scene, data), shortDetail: twoWayDoors(members, scene, data) };
 }
 
 function spotlightFirst({ members, ...group }: Group, spotlight: readonly Iso3[], data: Dataset): Group {

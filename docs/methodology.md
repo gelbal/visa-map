@@ -115,7 +115,7 @@ Two-way doors inside groups go far beyond chance. Part of the gap between 23.8% 
 
 The other three rows are close to what the shuffle gives. One-way doors between groups, and the side they open for, follow almost entirely from some passports opening more doors than others. That is why the story says a one-way door usually opens for the passport with more doors, and never that a group is favoured. The figure for the largest group is still in `findings.json` as `one-way-favours-largest-group`, with its shuffled value beside it, but the story does not use it: that group holds most of the passports with many doors, so the number says little about the group.
 
-**Names.** The groups are called by their colours: blue, pink, purple and yellow. A name such as "Asia and Russia" would be wrong for Brazil, Peru and Egypt, which are in the same group, and a number would suggest an order. On the page each group is introduced by its three members with the most people. Nothing in the data explains why a group exists, and a colour does not pretend to.
+**Names.** The groups are called by their colours: blue, pink, purple and yellow. A name such as "Asia and Russia" would be wrong for Brazil, Peru and Egypt, which are in the same group, and a number would suggest an order. On the page each group is introduced by the number of its members on each continent. Nothing in the data explains why a group exists, and a colour does not pretend to.
 
 **Do the groups follow the map?** Mostly. For each of the 22 subregions of the United Nations the group with the most of its countries was found. Of the 188 countries that belong to a group, 158 (84.0%) are in the group that is most common around them, and 30 are not.
 

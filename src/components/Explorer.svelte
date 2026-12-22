@@ -5,10 +5,9 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
 <script lang="ts">
   import type { Iso3 } from '../data/contract.ts';
   import { articleOf, nameInText } from '../data/country-names.ts';
-  import { ruleInWords } from '../data/facts.ts';
+  import { dateLabel, ruleInWords } from '../data/facts.ts';
   import { comparisonSentence, dateNote } from '../data/sentences.ts';
   import type { Who } from '../data/slots.ts';
-  import { inFull } from '../data/story-facts.ts';
   import { regionIds, regions } from '../geometry/regions.ts';
   import {
     arrangedAs, arrangements, chooseArrangement, chooseColour, chooseYear, colourNames, directionNames, startingPoints, usesDirection,
@@ -25,11 +24,13 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
   let { store }: { store: SceneStore } = $props();
 
   const id = $props.id();
-  const panels = { subject: `${id}-subject`, other: `${id}-other` };
+  const panels = { subject: `${id}-subject`, other: `${id}-other`, passport: `${id}-passport` };
   const data = $derived(store.data);
   const scene = $derived(store.scene);
   const subject = $derived(data.country(scene.subject));
   const other = $derived(scene.other ? data.country(scene.other) : undefined);
+  /** The reader's own country, orange in every picture, when the sentence is about two others. */
+  const passport = $derived([scene.subject, scene.other].includes(store.passport) ? undefined : data.country(store.passport));
   const note = $derived(dateNote(scene.snapshot, data));
   const isHere = $derived(store.step === EXPLORER && !store.isPastStory);
   let isOpen = $state(false);
@@ -40,16 +41,9 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
   const directionOptions = directions.map((value) => ({ value, label: directionNames[value] }));
   const regionOptions = regionIds.map((value) => ({ value, label: regions[value].label }));
   const years = $derived(
-    data.meta.snapshots.filter(({ id }) => canShow(scene, id, data)).map(({ id, date }) => ({ value: id, label: yearLabel(id, date) })),
+    data.meta.snapshots.filter(({ id }) => canShow(scene, id, data)).map(({ id }) => ({ value: id, label: dateLabel(id, data) })),
   );
   const backTo = $derived(store.cameFrom ?? store.steps.at(-2)!.id);
-
-  /** Two snapshots can share a year, and then the month tells them apart. */
-  function yearLabel(id: string, date: string): string {
-    const year = date.slice(0, 4);
-    if (id === year) return year;
-    return inFull(date).replace(/^\d+ (\w{3})\w*/, '$1');
-  }
 
   function open(point: StartingPoint) {
     store.explore(point.scene(store.passport, data));
@@ -76,6 +70,9 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
   <p class="pair" data-needs-script>
     Look at {articleOf(subject)}<CountryInText name={subject.name} tone={toneOf(scene.subject)} panel={panels.subject} />
     together with {other ? articleOf(other) : ''}<CountryInText name={other?.name ?? 'any country'} tone={toneOf(scene.other)} panel={panels.other} />.
+    {#if passport}
+      The orange one is {articleOf(passport)}<CountryInText name={passport.name} tone="reader" panel={panels.passport} />.
+    {/if}
   </p>
   {#if scene.other}
     <p>
@@ -170,6 +167,14 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
     canClear
     onpick={(iso3) => change('other', iso3)}
   />
+  <CountryPanel
+    id={panels.passport}
+    countries={data.countries}
+    value={store.passport}
+    label="The orange one is"
+    tone="reader"
+    onpick={(iso3) => store.choosePassport(iso3!)}
+  />
 </section>
 
 <style>
@@ -190,8 +195,16 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
     margin: 0 0 0.75rem;
   }
 
+  /* The lines stand apart, so a finger does not hit the country above. */
   .pair {
-    line-height: 1.7;
+    line-height: 2;
+  }
+
+  /* Tall enough for a finger, without more space between the lines. */
+  p a {
+    display: inline-block;
+    margin: -0.6rem 0;
+    padding: 0.6rem 0;
   }
 
   .starts {
@@ -221,8 +234,10 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
     font-size: 1.1rem;
   }
 
-  .starts button:hover {
-    background: var(--hover);
+  @media (hover: hover) {
+    .starts button:hover {
+      background: var(--hover);
+    }
   }
 
   .plain {
@@ -267,6 +282,7 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
 
     /* Lands between the pinned picture and the button at the bottom, also when the keyboard brings it into view. */
     .starts button,
+    p button,
     p a {
       scroll-margin: 59svh 0 4rem;
     }
@@ -278,7 +294,8 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
       bottom: 0;
       left: 0;
       display: block;
-      min-height: 3.25rem;
+      min-height: calc(3.25rem + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
       border: 0;
       background: var(--ink);
       color: var(--paper);
@@ -290,10 +307,11 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
       position: fixed;
       z-index: 3;
       right: 0;
-      bottom: 3.25rem;
+      bottom: calc(3.25rem + env(safe-area-inset-bottom));
       left: 0;
       visibility: hidden;
-      max-height: 48svh;
+      /* Ends under the picture, whose legend explains what the controls change. */
+      max-height: calc(44svh - 3.25rem - env(safe-area-inset-bottom));
       padding: 1rem 1rem 1.5rem;
       overflow-y: auto;
       overscroll-behavior: contain;
@@ -306,6 +324,26 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
     .sheet.open {
       visibility: visible;
       translate: 0 0;
+    }
+  }
+
+  /* As in Story.svelte. */
+  @media (max-width: 30rem) and (max-height: 17rem) {
+    section {
+      scroll-margin-top: -65svh;
+      margin: 0 -1rem;
+      padding: 131svh 1rem 5rem;
+      background: linear-gradient(transparent 130svh, var(--paper) 130svh);
+    }
+
+    section > * {
+      pointer-events: auto;
+    }
+
+    .starts button,
+    p button,
+    p a {
+      scroll-margin: 1rem 0 4rem;
     }
   }
 

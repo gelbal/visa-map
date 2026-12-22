@@ -44,6 +44,20 @@ test('the passport can be changed in the text of any page', async ({ site }) => 
   await expect(kenya).toBeInViewport();
 });
 
+test('the focus stays on the country when its name brings an article or drops it', async ({ site }) => {
+  await site.goto('?passport=TUR#passports-ranked');
+  await expectScene(site, /^Bars ranked/);
+  const words = site.locator('#passports-ranked');
+  await words.getByRole('button', { name: 'Türkiye, change country' }).click();
+  for (const [text, name] of [['united states', 'United States'], ['germany', 'Germany']]) {
+    await site.keyboard.type(text);
+    await site.keyboard.press('Enter');
+    await expect(words.getByRole('button', { name: `${name}, change country` })).toBeFocused();
+    await site.keyboard.press('Enter');
+    await expect(site.getByRole('combobox', pickerInText)).toBeFocused();
+  }
+});
+
 test('the list of passports fits on the screen wherever the sentence stands', async ({ site }) => {
   await site.goto('?passport=TUR#your-queues');
   await expectScene(site, /passport from Türkiye/);
@@ -135,17 +149,30 @@ test('Back and Forward move between the story and the pictures the reader built'
   await expect(site.getByRole('link', { name: 'Back to the story' })).toHaveAttribute('href', '#every-rule');
 });
 
+test('Back from the explorer returns to the line that was being read', async ({ site }) => {
+  await site.goto('?passport=TUR#groups');
+  await settledPlace(site, 'NZL');
+  await site.evaluate(() => scrollBy({ top: 250, behavior: 'instant' }));
+  const before = await site.evaluate(() => scrollY);
+  await site.getByRole('link', { name: 'Explore this picture' }).click();
+  await expect(site).toHaveURL(/#explore$/);
+  await site.goBack();
+  await expect(site).toHaveURL(/#groups$/);
+  await expect.poll(() => site.evaluate(() => scrollY)).toBe(before);
+});
+
 test('two passports can be compared, and any pair is told in words', async ({ site }) => {
   await site.goto('?passport=TUR#explore');
   const words = site.locator('#explore');
   await expect(words).toContainText('Look at Türkiye together with any country.');
+  await expect(figure(site)).toBeVisible();
   await words.getByRole('button', { name: 'any country' }).click();
   await expect(site.getByRole('combobox', { name: 'together with' })).toBeFocused();
   await site.keyboard.type('germany');
   await site.keyboard.press('Enter');
   await expect(words).toContainText('Look at Türkiye together with Germany.');
-  await expect(words).toContainText('With a passport from Türkiye, Germany needs a visa before travel.');
-  await expect(words).toContainText(/With a passport from Germany, Türkiye needs no visa/);
+  await expect(words).toContainText('With a passport from Türkiye, Germany asks for a visa before travel.');
+  await expect(words).toContainText(/With a passport from Germany, Türkiye asks for no visa/);
   await expect(words).toContainText(/Of the \d+ other places, \d+ open to both, .* to neither\./);
   await openControls(site);
   const controls = site.getByRole('group', { name: 'Controls' });
@@ -161,6 +188,7 @@ test('two passports can be compared, and any pair is told in words', async ({ si
 test('the sentence in the explorer follows the reader’s passport, a swap and an empty second place', async ({ site }) => {
   await site.goto('?passport=TUR&layout=tiles&colour=relation&with=DEU#explore');
   const words = site.locator('#explore');
+  await expect(figure(site)).toBeVisible();
   await words.getByRole('button', { name: 'Swap the two' }).click();
   await expect(words).toContainText('Look at Germany together with Türkiye.');
   await expect(words.getByRole('button', { name: 'Türkiye, change country' })).toHaveCSS('background-color', 'rgb(255, 132, 18)');
@@ -172,6 +200,14 @@ test('the sentence in the explorer follows the reader’s passport, a swap and a
   await words.getByRole('button', { name: 'Kenya, change country' }).click();
   await site.getByRole('button', { name: 'Clear together with' }).click();
   await expect(words).toContainText('Look at Germany together with any country.');
+  // The reader's own country is still orange in the picture, so a sentence names it, and it can be changed there.
+  await expect(words).toContainText('The orange one is Kenya.');
+  await words.getByRole('button', { name: 'Kenya, change country' }).click();
+  await site.keyboard.type('germany');
+  await site.keyboard.press('Enter');
+  await expect(site).toHaveURL(/passport=DEU/);
+  await expect(words).toContainText('Look at Germany together with any country.');
+  await expect(words).not.toContainText('The orange one', { useInnerText: true });
 });
 
 test('pressing a country in the explorer pairs it, and pressing it again lets go', async ({ site }) => {
@@ -226,7 +262,7 @@ test('every starting point opens a picture about the reader’s passport', async
     ['The Middle East', /^The world by which countries open/, /focus=middle-east/],
     ['Small states', /^One tile per country/, /spotlight=/],
     ['In no group', /^Groups of countries/, /spotlight=/],
-    ['Closed borders', /, 2020$/, /snapshot=2020-11/],
+    ['Closed borders', /, Nov 2020$/, /snapshot=2020-11/],
   ] as const) {
     const start = site.getByRole('button', { name: label });
     await start.evaluate((button) => button.scrollIntoView());
@@ -302,6 +338,20 @@ test('turning a phone keeps the reader on their step, with the picture beside th
     await expect(site.locator('#every-rule h2')).toBeInViewport();
     await expectScene(site, /^Every passport against every destination/);
   }
+});
+
+test('turning a phone while the list is open brings the reader back to the word on screen', async ({ site }) => {
+  await site.setViewportSize({ width: 390, height: 664 });
+  await site.goto('?passport=TUR#between-groups');
+  await expectScene(site, /^Groups of countries by whether doors/);
+  await site.locator('#between-groups button.reader').click();
+  await site.setViewportSize({ width: 740, height: 360 });
+  await expect(site.locator('#between-groups h2')).toBeInViewport();
+  await site.keyboard.type('kenya');
+  await site.keyboard.press('Enter');
+  await expect(site.locator('#between-groups button.reader')).toHaveText('Kenya');
+  await expect(site.locator('#between-groups')).toBeInViewport({ ratio: 0.3 });
+  await expect(site).toHaveURL(/passport=KEN#between-groups$/);
 });
 
 test('a long country name leaves the link to the explorer on one line', async ({ site }) => {

@@ -9,7 +9,7 @@ import { drawNames, frame, rectOf, rectOfWords, segment, type Stroke, type Words
 import { overlap, placeLabels, textWidth, type Name, type PlacedName, type Rect } from './labels.ts';
 import { layLines } from './lines.ts';
 import { isLow, isNarrow, type Box, type Placement, type Point } from './placement.ts';
-import { layScatter } from './scatter.ts';
+import { layScatter, type Scatter } from './scatter.ts';
 
 export interface Picture {
   /** One per country, in the order of countries.json. */
@@ -105,15 +105,13 @@ export function pictureBalance(scene: Scene, data: Dataset, box: Box): Picture {
     { kind: 'note', text: 'Passports the country lets in', x: 0, y: small, size: small },
     { kind: 'note', text: 'Doors its own passport opens', x: plot.right, y: plot.bottom + small * 2.7, size: small, anchor: 'end' },
   ];
-  const equal: Words = {
-    kind: 'tick', text: 'As many in as out', x: plot.xOf(most * 0.93) - 12, y: plot.yOf(most * 0.93), size: small, anchor: 'end',
-  };
-  const words = [...axis.words, ...ticks, ...captions, equal];
+  const marks = placements.map(rectOf);
+  const words = [...axis.words, ...ticks, ...captions, ...nameDiagonal(plot, most, marks, small)];
 
   const names = mostImportant(scene, data, box).map((iso3): Name => (
     { text: data.country(iso3).name, mark: rectOf(placements[data.codes.indexOf(iso3)]) }
   ));
-  const taken = { marks: placements.map(rectOf), words: words.map(rectOfWords) };
+  const taken = { marks, words: words.map(rectOfWords) };
   const drawn = drawNames(placeLabels(names, taken, box, normal), normal);
   return {
     placements,
@@ -126,6 +124,23 @@ export function pictureBalance(scene: Scene, data: Dataset, box: Box): Picture {
     words: [...words, ...drawn.words],
     bottom: box.height,
   };
+}
+
+/** The words beside the diagonal, where they cover no country. The text explains the line too, so a full picture goes without. */
+function nameDiagonal({ xOf, yOf, left, right }: Scatter['plot'], most: number, marks: Rect[], size: number): Words[] {
+  const text = 'As many in as out';
+  const places = [0.93, 0.85, 0.77, 0.69, 0.61, 0.53, 0.45].flatMap((share): Words[] => {
+    const [x, y] = [xOf(most * share), yOf(most * share)];
+    return [
+      { kind: 'tick', text, x: x - 12, y, size, anchor: 'end' },
+      { kind: 'tick', text, x: x + 12, y: y + size * 0.7, size },
+    ];
+  });
+  const free = places.find((place) => {
+    const rect = rectOfWords(place);
+    return rect.left > left && rect.right <= right && !marks.some((mark) => overlap(rect, mark));
+  });
+  return free ? [free] : [];
 }
 
 export function pictureYears(scene: Scene, data: Dataset, box: Box): Picture {
@@ -146,8 +161,12 @@ export function pictureYears(scene: Scene, data: Dataset, box: Box): Picture {
   const closed = data.meta.snapshots.filter(({ pandemic }) => pandemic);
   const [from, to] = [plot.xOf(closed[0].date), plot.xOf(closed.at(-1)!.date)];
   const band: Stroke = { kind: 'band', d: frame({ left: from, right: to, top: plot.top, bottom: plot.bottom }) };
+  const middle = (from + to) / 2;
+  const reach = Math.min(middle, plot.right - middle);
   const bandWords: Words = {
-    kind: 'tick', text: 'Borders closed by the pandemic', x: (from + to) / 2, y: plot.top - small * 0.5, size: small, anchor: 'middle',
+    kind: 'tick',
+    text: textWidth('Borders closed by the pandemic', small) / 2 <= reach ? 'Borders closed by the pandemic' : 'Pandemic',
+    x: middle, y: plot.top - small * 0.5, size: small, anchor: 'middle',
   };
 
   const names = placeAtEnds(named, { placements, right: plot.right, avoid: placements }, data, box);
@@ -226,7 +245,7 @@ export function highlightLine(
 }
 
 export function textSizes(box: Box) {
-  if (isLow(box)) return { small: 11, normal: 11 };
+  if (isLow(box)) return { small: 12, normal: 12 };
   return isNarrow(box) ? { small: 12, normal: 13 } : { small: 15, normal: 17 };
 }
 

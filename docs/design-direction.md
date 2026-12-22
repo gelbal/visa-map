@@ -18,6 +18,7 @@ Colours carry meaning and keep it from the first screen to the last. Two of them
 | Selected | orange | the reader's passport, and nothing else |
 | Closed | warm grey | a visa is needed |
 | Paperwork online | pale green with a hatch | e-visa, neither open nor closed |
+| Unclear paperwork | light green with a hatch | visa on arrival or e-visa, in years when the source did not say which |
 | No admission | near-black | entry refused |
 | Unknown | paper with a dotted outline | no data, never confused with closed |
 | Communities | a separate categorical set | only in community scenes, always with text labels |
@@ -37,6 +38,13 @@ Light paper like the rest of the page, with the title in ink. The colour comes f
 ## Layout
 
 The map holds still and the words move. Desktop: the visual fills the right and centre, copy in a narrow column on the left with no card behind it. Phone: visual pinned to the top half, copy scrolling below, never on top of the data.
+
+Small screens follow the same page, not a second version of it:
+
+- Everything a thumb presses is at least 44 pixels high, and no text is smaller than 11 pixels, apart from the codes on tiles, which appear from 9 pixels.
+- A field that brings up a keyboard moves to the top of the screen, and the word returns to its place once a country is chosen.
+- A legend keeps its own room under the picture. It grows with the text size of the browser, up to 1.5 times.
+- A phone held sideways gets both columns. In a window enlarged to 400% the words pass over a picture as high as the screen, after it has been seen in full.
 
 Direct labels on the graphic. Legends only where a scale needs one, placed on the graphic itself. Every scene has a headline that states the finding.
 

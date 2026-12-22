@@ -63,6 +63,52 @@ test('leaves the country alone on Escape, and when the reader moves on', async (
   expect(onpick).not.toHaveBeenCalled();
 });
 
+test('Tab leaves the open field with its long list, which then closes', async () => {
+  const { container, word, field } = await renderSentence();
+  const next = container.appendChild(document.createElement('button'));
+  await word.click();
+  await expect.element(page.getByRole('option').first()).toBeInTheDocument();
+  await userEvent.keyboard('{Tab}');
+  await expect.element(field).not.toBeInTheDocument();
+  expect(document.activeElement).toBe(next);
+});
+
+test('Shift and Tab go back to the text and close the field', async () => {
+  const { container, word, field } = await renderSentence();
+  const previous = container.insertBefore(document.createElement('button'), container.firstChild);
+  await word.click();
+  await expect.element(field).toHaveFocus();
+  await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+  await expect.element(field).not.toBeInTheDocument();
+  expect([word.element(), previous]).toContain(document.activeElement);
+});
+
+test('pressing the word again closes the field', async () => {
+  const { container, word, field } = await renderSentence();
+  // On a small screen the field stands away from the word, so the word can be pressed again.
+  container.style.paddingTop = '400px';
+  await word.click();
+  await expect.element(field).toHaveFocus();
+  field.element().closest<HTMLElement>('[popover]')!.style.inset = '0 auto auto 0';
+  await word.click();
+  await expect.element(field).not.toBeInTheDocument();
+  await word.click();
+  await expect.element(field).toHaveFocus();
+});
+
+test('the field moves with the text when the page scrolls', async () => {
+  const { container, word, field } = await renderSentence();
+  container.style.height = '3000px';
+  await word.click();
+  await expect.element(field).toHaveFocus();
+  const distance = () => field.element().getBoundingClientRect().top - word.element().getBoundingClientRect().top;
+  const before = distance();
+  scrollBy({ top: 120, behavior: 'instant' });
+  expect(scrollY).toBe(120);
+  expect(distance()).toBeCloseTo(before, 0);
+  scrollTo({ top: 0, behavior: 'instant' });
+});
+
 test('a long name stays inside a narrow column', async () => {
   const { container, word } = await renderSentence('VCT');
   container.style.width = '15rem';

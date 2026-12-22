@@ -9,6 +9,10 @@ export interface Scatter {
   plot: Plot & { xOf: (value: number) => number; yOf: (value: number) => number };
 }
 
+/** A mark may stand this many doors away from its true position, to leave its neighbours in view. */
+const FARTHEST = 5;
+/** How much closer than that the marks have to stand, so that the largest crowd fits around its position. */
+const CROWD = 0.35;
 const MARGIN = { left: 36, right: 12, top: 34, bottom: 46 };
 
 export function layScatter(across: number[], up: number[], most: number, box: Box): Scatter {
@@ -24,7 +28,7 @@ export function layScatter(across: number[], up: number[], most: number, box: Bo
   const yOf = (value: number) => plot.bottom - (value / most) * (plot.bottom - plot.top);
 
   const placements = across.map((value, i) => tileAt(xOf(value), yOf(up[i]), side));
-  // Marks may overlap, so that a country is never more than a few doors away from its true position.
-  spreadApart(placements, side * 0.6, 40);
+  const reach = Math.min(xOf(FARTHEST) - xOf(0), yOf(0) - yOf(FARTHEST));
+  spreadApart(placements, Math.min(side * 0.6, reach * CROWD), 40);
   return { placements, plot: { ...plot, xOf, yOf } };
 }

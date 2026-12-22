@@ -120,8 +120,8 @@ describe('trading passports', () => {
       expect(start.slice(1, 6), pair).toEqual([named(reader), `${places(reader).length}`, named(other), places(reader).length === places(other).length ? 'also ' : undefined, `${places(other).length}`]);
       const said = [headline, start[7], ...text.slice(1)].join(' ').replaceAll(named(other), '').replace('another opens', 'one opens');
       if (said.includes('All of them are open to you already.')) expect(places(other), pair).toEqual(after.filter((iso3) => before.includes(iso3)));
-      else if (closed === 0) expect(said, pair).toContain('All of yours stay open.');
-      else expect(count(said, /[Oo]f yours, (\d+) stays? open/), pair).toBe(kept);
+      else if (closed === 0) expect(said, pair).toMatch(/all of yours stay open\./i);
+      else expect(count(said, /[Oo]f yours, (\d+) stays? open/) || count(said, /(\d+) of yours stays? open/), pair).toBe(kept);
       expect(count(said, /(\d+) (?:doors? |others? |of yours )?closes?/), pair).toBe(closed);
       expect(count(said, /(\d+) (?:new |others? )?(?:doors? |ones )?opens?/), pair).toBe(opened);
       for (const sentence of [headline, ...text]) expect(sentence, pair).not.toMatch(/undefined|null|NaN|—|\b0 |\b1 |  |\d\. \d/);
@@ -131,7 +131,8 @@ describe('trading passports', () => {
       for (const places of changed) if (places.length <= MOST_LISTED) for (const iso3 of places) expect(text.join(' '), pair).toContain(named(iso3));
       // Nobody should look for the missing door when the two countries are open to each other.
       const isOpenBetween = places(reader).includes(other) || places(other).includes(reader);
-      expect(said.includes('The two countries themselves are not counted.'), pair).toBe(isOpenBetween);
+      expect(/two countries themselves/.test(said), pair).toBe(isOpenBetween);
+      if (isOpenBetween && !said.includes('All of them')) expect(start[7], pair).toMatch(/^Leaving out the two countries themselves, /);
     }
   });
 

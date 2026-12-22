@@ -34,6 +34,7 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
 {/if}
 
 <style>
+  /* The length --rem comes from WorldFigure.svelte, which limits how far a legend grows. */
   ol,
   ul {
     display: flex;
@@ -45,21 +46,21 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
 
   ul {
     flex-wrap: wrap;
-    gap: 0.1rem 1.1rem;
+    gap: calc(0.1 * var(--rem)) calc(1.1 * var(--rem));
   }
 
   ul li {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: calc(0.4 * var(--rem));
   }
 
   .scale {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 0.1rem 0.9rem;
-    padding-bottom: 1.2rem;
+    gap: calc(0.1 * var(--rem)) calc(0.9 * var(--rem));
+    padding-bottom: calc(1.2 * var(--rem));
   }
 
   .scale ol {
@@ -68,13 +69,13 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
 
   .scale li {
     position: relative;
-    width: 3.4rem;
-    height: 1.1rem;
+    width: calc(3.4 * var(--rem));
+    height: calc(1.1 * var(--rem));
   }
 
   .scale li span {
     position: absolute;
-    top: 1.25rem;
+    top: calc(1.25 * var(--rem));
     left: 0;
     line-height: 1;
   }
@@ -86,8 +87,8 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
   }
 
   .swatch {
-    width: 1rem;
-    height: 1rem;
+    width: calc(1 * var(--rem));
+    height: calc(1 * var(--rem));
     flex: none;
   }
 
@@ -109,19 +110,19 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
     }
 
     .scale li {
-      width: 2.6rem;
-      height: 0.9rem;
+      width: calc(2.6 * var(--rem));
+      height: calc(0.9 * var(--rem));
     }
 
     .scale li span {
-      top: 1.05rem;
+      top: calc(1.05 * var(--rem));
     }
   }
 
   @media (max-height: 24rem) {
     .swatch {
-      width: 0.75rem;
-      height: 0.75rem;
+      width: calc(0.75 * var(--rem));
+      height: calc(0.75 * var(--rem));
     }
   }
 </style>

@@ -59,6 +59,15 @@ describe('paintCountries', () => {
     });
   });
 
+  it('tells an e-visa from a rule that may have been a visa on arrival', () => {
+    const looks = (['E', 'V'] as const).map((code) => {
+      const iso3 = data.codes.find((other) => data.access('2019', 'TUR', other) === code)!;
+      return colourOf(iso3, { colour: 'access', snapshot: '2019' });
+    });
+    expect(looks.map(({ hatched }) => hatched)).toEqual([true, true]);
+    expect(looks[0].fill).not.toBe(looks[1].fill);
+  });
+
   it('never paints a rule that the source cannot tell as closed', () => {
     const [unclear] = data.relations('2018', 'TUR').find(({ relation }) => relation === 'unknown')!.members;
     const paint = colourOf(unclear, { subject: 'TUR', colour: 'relation', snapshot: '2018' });
@@ -134,7 +143,7 @@ describe.each(Object.entries(vision))('with %s', (_, matrix) => {
   });
 
   it('keeps open, online, closed and refused apart', () => {
-    const answers = [palette.access.F, palette.access.E, palette.access.R, palette.access.C, palette.access.N];
+    const answers = [palette.access.F, palette.access.E, palette.access.V, palette.access.R, palette.access.C, palette.access.N];
     answers.forEach((a, i) => answers.slice(i + 1).forEach((b) => expectApart(a, b, 0.08)));
   });
 

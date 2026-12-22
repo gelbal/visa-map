@@ -15,7 +15,8 @@ export const palette = {
     A: '#38834e',
     T: '#83bd8a',
     E: '#dfeedd',
-    V: '#dfeedd',
+    /** Between the two answers that it may stand for. */
+    V: '#a5e1a0',
     R: '#bdb3a8',
     N: '#2b2723',
     C: '#988e84',

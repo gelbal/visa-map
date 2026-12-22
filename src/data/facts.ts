@@ -5,6 +5,7 @@ import type { Scene } from '../scene/scene.ts';
 import type { Iso3 } from './contract.ts';
 import { capitalised, nameInText } from './country-names.ts';
 import type { Dataset, Relation } from './dataset.ts';
+import { inFull } from './story-facts.ts';
 
 export const NO_GROUP = 'In no group';
 export const NO_GROUPS_KNOWN = 'The groups are not known for this date';
@@ -57,12 +58,6 @@ function groupIn(snapshot: string, iso3: Iso3, data: Dataset): string {
 
 export const groupName = (id: string) => capitalised(`${(communityNames as Record<string, string>)[id]} group`);
 
-/** The three members with the most people, which tell a reader more about a group than any name for it. */
-export function largestOf(members: readonly Iso3[], data: Dataset): Iso3[] {
-  const people = (iso3: Iso3) => data.country(iso3).population;
-  return members.toSorted((a, b) => people(b) - people(a)).slice(0, 3);
-}
-
 /** Speaks to the reader about their own passport, and names any other. */
 export function relationLabel(relation: Relation, { reader, subject }: Scene, data: Dataset): string {
   const isReader = subject === reader;
@@ -100,16 +95,22 @@ export function relationSummary(members: Iso3[], scene: Scene, data: Dataset): s
   return parts.filter(([relation]) => count.has(relation)).map(([relation, words]) => `${count.get(relation)!.length} ${words}`).join(', ');
 }
 
+/** The part of that line that fits a small screen. */
+export function twoWayDoors(members: Iso3[], { snapshot, subject }: Scene, data: Dataset): string {
+  const count = members.filter((iso3) => data.relation(snapshot, subject, iso3) === 'both').length;
+  return `${count || 'none'} both ways`;
+}
+
 /** One entry rule as a sentence, from one passport to one country. */
 export function ruleInWords(passport: Iso3, destination: Iso3, snapshot: string, data: Dataset): string {
   const [from, to] = [passport, destination].map((iso3) => nameInText(data.country(iso3)));
   const start = `With a passport from ${from}, ${to}`;
   switch (data.access(snapshot, passport, destination)) {
-    case 'F': return `${start} needs no visa.`;
+    case 'F': return `${start} asks for no visa.`;
     case 'A': return `${start} gives a visa on arrival.`;
-    case 'T': return `${start} needs a short online registration before travel, and no visa.`;
-    case 'E': return `${start} needs an e-visa, applied for online before travel.`;
-    case 'R': return `${start} needs a visa before travel.`;
+    case 'T': return `${start} asks for a short online registration before travel, and no visa.`;
+    case 'E': return `${start} asks for an e-visa, applied for online before travel.`;
+    case 'R': return `${start} asks for a visa before travel.`;
     case 'N': return `${start} refuses entry.`;
     case 'C': return `${start} had closed its border because of the pandemic.`;
     case 'V': return `${start} gave a visa on arrival or an e-visa. The source did not say which.`;
@@ -118,12 +119,20 @@ export function ruleInWords(passport: Iso3, destination: Iso3, snapshot: string,
   }
 }
 
+/** The year of a snapshot. Two snapshots can share one, and then the month tells them apart. */
+export function dateLabel(snapshot: string, data: Dataset): string {
+  const { date } = data.snapshot(snapshot);
+  const year = date.slice(0, 4);
+  const isAlone = data.meta.snapshots.filter((other) => other.date.startsWith(year)).length === 1;
+  return isAlone ? year : inFull(date).replace(/^\d+ (\w{3})\w*/, '$1');
+}
+
 /** One sentence for the whole scene. It names the visual for screen readers and captions it for everyone. */
 export function sceneTitle({ layout, colour, subject, other, direction, snapshot }: Scene, data: Dataset): string {
   const name = nameInText(data.country(subject));
   const second = other ? nameInText(data.country(other)) : 'another country';
   const isOut = direction === 'out';
-  const date = data.snapshot(snapshot).date.slice(0, 4);
+  const date = dateLabel(snapshot, data);
   if (layout === 'matrix') return `Every passport against every destination, ${date}`;
   if (layout === 'by-balance') return `Doors each passport opens against passports each country lets in, ${date}`;
   if (layout === 'by-year') return 'Places each passport enters without a visa, year by year';

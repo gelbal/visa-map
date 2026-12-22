@@ -118,7 +118,7 @@ ABOUTME: Numbers and sources come from the data files, so the notes cannot drift
   footer {
     position: relative;
     z-index: 5;
-    padding: 4rem clamp(1rem, 3.5vw, 3.25rem) 5rem;
+    padding: 4rem var(--right-edge) 5rem var(--left-edge);
     border-top: 4px solid var(--ink);
     background: var(--paper);
   }

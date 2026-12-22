@@ -3,7 +3,7 @@
 import type { AccessCode, Iso3, PassportCounts, Passports } from './contract.ts';
 import { capitalised, nameInText } from './country-names.ts';
 import { LEAST_CONFIDENCE, type Dataset, type Relation } from './dataset.ts';
-import { groupName, largestOf, plural } from './facts.ts';
+import { groupName, plural } from './facts.ts';
 import { OTHER, READER } from './slots.ts';
 import { inFull } from './story-facts.ts';
 import { doorExamples, type DoorExample } from '../scene/examples.ts';
@@ -35,10 +35,10 @@ export function rankSentence(name: string, iso3: Iso3, { passports }: Passports)
 const refusals = (iso3: Iso3, data: Dataset) => data.queues(LATEST, iso3).find(({ code }) => code === 'N')?.members.length ?? 0;
 
 export function closedDoors(iso3: Iso3, data: Dataset): string {
-  const closed = data.codes.length - 1 - data.openDoors(LATEST, iso3);
   const refusing = refusals(iso3, data);
+  const waiting = data.codes.length - 1 - data.openDoors(LATEST, iso3) - refusing;
   const refused = refusing === 0 ? '' : `, and ${inWords(refusing)} ${refusing === 1 ? 'refuses' : 'refuse'} entry`;
-  return `The other ${plural(closed, 'door stays', 'doors stay')} closed until the paperwork is done${refused}`;
+  return `${refusing === 0 ? 'The other' : 'Another'} ${plural(waiting, 'door stays', 'doors stay')} closed until the paperwork is done${refused}`;
 }
 
 /** Explains the colour of refused entry, which appears for a few passports only. */
@@ -93,7 +93,12 @@ export function tradeWords(reader: Iso3, other: Iso3, data: Dataset): { headline
   const start = `A passport from ${READER} opens ${plural(own, 'door')}. ` +
     `In comparison, a passport from ${OTHER} ${own === theirs ? 'also ' : ''}opens ${plural(theirs, 'door')}${superlative(other, data)}.`;
 
-  const stays = lost.length === 0 ? 'All of yours stay open.' : `Of yours, ${inWords(kept.length)} ${kept.length === 1 ? 'stays' : 'stay'} open.`;
+  const isOpenBetween = [[reader, other], [other, reader]].some(([from, to]) => data.opensDoor(data.access(LATEST, from, to)));
+  const stay = `${kept.length === 1 ? 'stays' : 'stay'} open.`;
+  // The counts above include a door between the two countries, and the ones that follow do not.
+  const stays = isOpenBetween
+    ? `Leaving out the two countries themselves, ${lost.length === 0 ? 'all' : inWords(kept.length)} of yours ${lost.length === 0 ? 'stay open.' : stay}`
+    : lost.length === 0 ? 'All of yours stay open.' : `Of yours, ${inWords(kept.length)} ${stay}`;
   const closing = lost.length >= gained.length
     ? listed('The door that closes is', 'The doors that close are', lost, data)
     : closingInWords(lost, data);
@@ -101,10 +106,9 @@ export function tradeWords(reader: Iso3, other: Iso3, data: Dataset): { headline
     ? listed('The new door is', 'The new doors are', gained, data)
     : openingInWords(gained, data);
   const changes = gained.length > lost.length ? [opening, closing] : [closing, opening];
-  const isOpenBetween = [[reader, other], [other, reader]].some(([from, to]) => data.opensDoor(data.access(LATEST, from, to)));
-  const uncounted = isOpenBetween ? 'The two countries themselves are not counted.' : '';
   const isWithin = theirs === kept.length;
-  const account = [start, ...(isWithin ? ['All of them are open to you already.'] : [stays, ...changes]), uncounted].filter(Boolean).join(' ');
+  const within = `All of them are open to you already.${isOpenBetween ? ' The two countries themselves are not counted.' : ''}`;
+  const account = [start, ...(isWithin ? [within] : [stays, ...changes])].filter(Boolean).join(' ');
 
   const people = (iso3: Iso3) => data.country(iso3).population;
   const small = kept.filter((iso3) => people(iso3) < SMALL_PLACE).sort((a, b) => people(a) - people(b));
@@ -180,14 +184,25 @@ export function yearsSentences(reader: Iso3, data: Dataset): [own: string, recor
 
 const inTheGroup = (id: string) => `the ${groupName(id).toLowerCase()}`;
 
+const membersOf = (members: readonly Iso3[], data: Dataset) => `${members.length} countries, ${spreadOf(members, data)}`;
+
+/** The continents of a group, which describe it better than a name could. One with less than a fifth of the members is not named. */
+export function spreadOf(members: readonly Iso3[], data: Dataset): string {
+  const continents = [...Map.groupBy(members, (iso3) => data.country(iso3).region)]
+    .map(([region, { length }]) => ({ place: region === 'Americas' ? 'the Americas' : region, count: length }))
+    .toSorted((a, b) => b.count - a.count);
+  if (continents.length === 1) return `all in ${continents[0].place}`;
+  const named = continents.filter(({ count }) => count >= members.length / 5);
+  const rest = members.length - named.reduce((sum, { count }) => sum + count, 0);
+  const parts = named.map(({ place, count }) => `${inWords(count)} in ${place}`);
+  return new Intl.ListFormat('en-GB').format(rest > 0 ? [...parts, `${inWords(rest)} elsewhere`] : parts);
+}
+
 export function groupSentence(name: string, iso3: Iso3, data: Dataset): string {
   const group = data.groupOf(LATEST, iso3);
   const Name = capitalised(name);
   if (!group) return `${Name} has no two-way door without a visa, so it is in no group.`;
-  const others = group.members.filter((member) => member !== iso3);
-  const largest = largestOf(others, data).map((member) => nameInText(data.country(member)));
-  const company = new Intl.ListFormat('en-GB').format([...largest, `${others.length - largest.length} others`]);
-  const start = `${Name} is in ${inTheGroup(group.id)}, with ${company}.`;
+  const start = `${Name} is in ${inTheGroup(group.id)} of ${membersOf(group.members, data)}.`;
   return data.isBetweenGroups(LATEST, iso3) ? `${start} In at least ${RUNS_ELSEWHERE} of ten runs of the method it landed elsewhere.` : start;
 }
 
@@ -197,7 +212,7 @@ export function neighbourSentence(name: string, iso3: Iso3, data: Dataset): stri
   const others = data.countries.filter((country) => country.subregion === subregion && country.iso3 !== iso3);
   const own = data.groupOf(LATEST, iso3);
   const count = others.filter((other) => (own ? own.members.includes(other.iso3) : data.groupOf(LATEST, other.iso3))).length;
-  const place = SUBREGIONS_WITH_ARTICLE.includes(subregion) ? `the ${subregion}` : subregion;
+  const place = subregionsInText[subregion] ?? subregion;
   const all = `${inWords(others.length)} other countries in ${place}`;
 
   if (!own) return `${capitalised(name)} is in no group, although ${count === others.length ? 'all' : `${inWords(count)} of the`} ${all} ${count === 1 ? 'is' : 'are'}.`;
@@ -210,20 +225,22 @@ export function neighbourSentence(name: string, iso3: Iso3, data: Dataset): stri
   return `Of the ${all}, ${inWords(count)} ${count === 1 ? 'is' : 'are'} ${group}${rest}.`;
 }
 
-const SUBREGIONS_WITH_ARTICLE = ['Caribbean'];
+/** The names that need something before them. Micronesia is a country too. */
+const subregionsInText: Record<string, string> = { Caribbean: 'the Caribbean', Micronesia: 'the region of Micronesia' };
 
 /** A headline about the reader's two-way doors, group by group, and a line about the one-way doors into the country. */
 export function doorsBetweenGroups(name: string, iso3: Iso3, data: Dataset): [headline: string, text: string] {
   const others = (wanted: Relation) => data.codes.filter((other) => data.relation(LATEST, iso3, other) === wanted);
   const twoWay = others('both');
   const groups = data.communities(LATEST)!.groups.map(({ id, members }) => (
-    { id, count: members.filter((member) => twoWay.includes(member)).length }
+    { id, members, count: members.filter((member) => twoWay.includes(member)).length }
   ));
   const largest = groups.reduce((best, group) => (group.count > best.count ? group : best));
   const withDoors = groups.filter(({ count }) => count > 0).length;
-  const text = unreturnedDoors(name, iso3, others('in'), data);
+  const unreturned = unreturnedDoors(name, iso3, others('in'), data);
+  const text = `${capitalised(inTheGroup(largest.id))} has ${membersOf(largest.members, data)}. ${unreturned}`;
 
-  if (withDoors === 0) return ['No group shares a two-way door with you', text];
+  if (withDoors === 0) return ['No group shares a two-way door with you', unreturned];
   if (largest.count > twoWay.length / 2) {
     const isAll = largest.count === twoWay.length;
     const share = !isAll ? 'Most' : twoWay.length === 2 ? 'Both' : `All ${inWords(twoWay.length)}`;
@@ -233,7 +250,7 @@ export function doorsBetweenGroups(name: string, iso3: Iso3, data: Dataset): [he
     return [headline, `${capitalised(name)} itself is in ${inTheGroup(own.id)}: groups follow the whole pattern of links, not one country’s count. ${text}`];
   }
   if (withDoors === 1) return [`Only ${inTheGroup(largest.id)} shares a two-way door with you`, text];
-  return [`Your two-way doors are spread over ${inWords(withDoors)} groups`, text];
+  return [`Your two-way doors are spread over ${inWords(withDoors)} groups`, unreturned];
 }
 
 /** What opens to two passports, or who is let in by two countries, apart from the two themselves. */
@@ -242,11 +259,12 @@ export function comparisonSentence(first: Iso3, second: Iso3, snapshot: string, 
   const total = groups.reduce((sum, { members }) => sum + members.length, 0);
   const count = (relation: Relation) => groups.find((group) => group.relation === relation)!.members.length || 'none';
   const [here, there] = [first, second].map((iso3) => nameInText(data.country(iso3)));
+  const both = count('both');
   if (direction === 'in') {
-    return `Of the ${total} other passports, ${count('both')} are let in by both, ${count('out')} by ${here} only, ` +
+    return `Of the ${total} other passports, ${both === 1 ? 'one is' : `${both} are`} let in by both, ${count('out')} by ${here} only, ` +
       `${count('in')} by ${there} only and ${count('neither')} by neither.`;
   }
-  return `Of the ${total} other places, ${count('both')} open to both, ${count('out')} to ${here} only, ` +
+  return `Of the ${total} other places, ${both === 1 ? 'one opens' : `${both} open`} to both, ${count('out')} to ${here} only, ` +
     `${count('in')} to ${there} only and ${count('neither')} to neither.`;
 }
 

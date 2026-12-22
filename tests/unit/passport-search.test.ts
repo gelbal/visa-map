@@ -1,6 +1,7 @@
 // ABOUTME: Tests finding a passport by name, other common names and ISO code.
 // ABOUTME: Runs against the real country list.
 import { describe, expect, it } from 'vitest';
+import { nameInText } from '../../src/data/country-names.ts';
 import { aliases } from '../../src/passport/aliases.ts';
 import { searchPassports } from '../../src/passport/search.ts';
 import { countries } from './real-data.ts';
@@ -18,6 +19,10 @@ describe('searchPassports', () => {
     ['de', 'DEU'], ['DEU', 'DEU'], ['jp', 'JPN'], ['U.K.', 'GBR'], ['u.s.', 'USA'], ['turkıye', 'TUR'],
   ])('finds %s first', (text, iso3) => {
     expect(find(text)[0]).toBe(iso3);
+  });
+
+  it('finds every country by its name as the sentences write it', () => {
+    for (const country of countries) expect(find(nameInText(country))[0], country.name).toBe(country.iso3);
   });
 
   it('ranks names that start with the text above names that contain it', () => {

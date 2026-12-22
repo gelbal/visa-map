@@ -4,6 +4,7 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
 -->
 <script lang="ts">
   import { tick } from 'svelte';
+  import { on } from 'svelte/events';
   import type { Country, Iso3 } from '../data/contract.ts';
   import { searchPassports } from '../passport/search.ts';
 
@@ -14,10 +15,15 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     placeholder?: string;
     /** Whether the reader can go back to no country at all. */
     canClear?: boolean;
+    /** What the list holds, for the message that nothing matches. */
+    kind?: string;
     onpick: (iso3: Iso3 | null) => void;
   }
 
-  let { countries, value, label, placeholder = 'Type a country', canClear = true, onpick }: Props = $props();
+  let { countries, value, label, placeholder = 'Type a country', canClear = true, kind = 'passport', onpick }: Props = $props();
+
+  /** Room for five countries, with the space around the list. */
+  const LIST_HEIGHT = 300;
 
   const id = $props.id();
   /** The page arrives with its text before it can respond. Typing would be lost, so the field waits. */
@@ -29,12 +35,40 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
   let isOpen = $state(false);
   /** The option that Enter picks, or -1 while there is nothing to go by. */
   let activeIndex = $state(-1);
+  /** Height left for the list, in pixels. */
+  let room = $state(0);
+  let picker: HTMLElement;
+  let input: HTMLInputElement;
 
   // Opening the list on a chosen country offers every country, not just that one.
   const matches = $derived(isOpen ? searchPassports(countries, text === chosenName ? '' : text) : []);
   const active = $derived(matches[activeIndex]);
 
-  export async function open() {
+  /** Opens the list with the name selected, so that typing replaces it. */
+  export function start() {
+    if (isOpen) return;
+    input.select();
+    open();
+  }
+
+  /**
+   * A phone's keyboard covers the page without making it shorter. The list ends above it, and the page moves up to make room.
+   * A field in a panel is at the top already, and Safari would scroll the page behind it.
+   */
+  function findRoom() {
+    const { offsetTop, height } = visualViewport!;
+    const measure = () => offsetTop + height - input.getBoundingClientRect().bottom;
+    if (measure() < LIST_HEIGHT && !picker.closest('[popover]')) picker.scrollIntoView();
+    room = measure();
+  }
+
+  $effect(() => {
+    if (!isOpen) return;
+    findRoom();
+    return on(visualViewport!, 'resize', findRoom);
+  });
+
+  async function open() {
     isOpen = true;
     if (text === '') activeIndex = -1;
     else if (text === chosenName) activeIndex = matches.findIndex(({ iso3 }) => iso3 === value);
@@ -44,7 +78,7 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
 
   async function showActive() {
     await tick();
-    document.getElementById(optionId(active))?.scrollIntoView({ block: 'nearest' });
+    if (active) document.getElementById(optionId(active))!.scrollIntoView({ block: 'nearest' });
   }
 
   function close() {
@@ -67,18 +101,18 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     } else if (event.key === 'Enter' && isOpen) {
       event.preventDefault();
       if (active) pick(active.iso3);
-      else if (text === '' && value) pick(null);
+      else if (text === '' && value && canClear) pick(null);
     } else if (event.key === 'Escape') {
       close();
     }
   }
 
-  function optionId(country: Country | undefined): string {
-    return country ? `${id}-${country.iso3}` : '';
+  function optionId({ iso3 }: Country): string {
+    return `${id}-${iso3}`;
   }
 </script>
 
-<div class="picker">
+<div class="picker" bind:this={picker}>
   <label for={id}>{label}</label>
   <div class="field">
     <input
@@ -94,9 +128,10 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
       aria-expanded={matches.length > 0}
       aria-controls={`${id}-list`}
       aria-activedescendant={active ? optionId(active) : undefined}
+      bind:this={input}
       bind:value={text}
       oninput={open}
-      onclick={open}
+      onclick={start}
       onfocus={(event) => event.currentTarget.select()}
       onblur={close}
       {onkeydown}
@@ -106,7 +141,15 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     {:else}
       <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6L10.5 1.5" /></svg>
     {/if}
-    <ul id={`${id}-list`} role="listbox" aria-label={label} hidden={matches.length === 0}>
+    <!-- The list scrolls, and Chrome would give it a stop of its own for the Tab key. -->
+    <ul
+      id={`${id}-list`}
+      role="listbox"
+      tabindex="-1"
+      aria-label={label}
+      hidden={matches.length === 0}
+      style:--room={`${room}px`}
+    >
       {#each matches as country, i (country.iso3)}
         <!-- The input keeps the focus and handles the keys for every option. -->
         <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -114,7 +157,7 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
           id={optionId(country)}
           role="option"
           aria-selected={i === activeIndex}
-          onpointerdown={(event) => event.preventDefault()}
+          onmousedown={(event) => event.preventDefault()}
           onclick={() => pick(country.iso3)}
         >
           {country.name}
@@ -123,7 +166,7 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
       {/each}
     </ul>
   </div>
-  <p role="status">{isOpen && matches.length === 0 ? `No passport matches “${text}”` : ''}</p>
+  <p role="status">{isOpen && matches.length === 0 ? `No ${kind} matches “${text}”` : ''}</p>
 </div>
 
 <style>
@@ -133,6 +176,7 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     flex-wrap: wrap;
     gap: 0.35em 0.4em;
     align-items: center;
+    scroll-margin-top: 0.5rem;
   }
 
   .field {
@@ -191,7 +235,7 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     left: 0;
     width: max(100%, 16rem);
     max-width: calc(100vw - 2rem);
-    max-height: 16rem;
+    max-height: clamp(3.25rem, var(--room) - 0.75rem, 16rem);
     margin: 0.25rem 0 0;
     padding: 0.25rem 0;
     overflow-y: auto;
@@ -219,8 +263,11 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     cursor: pointer;
   }
 
-  li:hover {
-    background: var(--hover);
+  /* A touch screen would keep the look of the last thing that was tapped. */
+  @media (hover: hover) {
+    li:hover {
+      background: var(--hover);
+    }
   }
 
   li[aria-selected='true'] {

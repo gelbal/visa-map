@@ -28,6 +28,8 @@ ABOUTME: Scrolling moves the store to a step; the URL always describes what is o
     if (isNote) return;
     const linked = readUrl(location.href, steps.map(({ id }) => id), (iso3) => site.data.has(iso3));
     store.goTo({ ...linked, cameFrom: state?.cameFrom });
+    // The browser goes to the start of the step. On a screen of another width the line is somewhere else.
+    if (state?.left?.width === innerWidth) requestAnimationFrame(() => scrollTo({ top: state.left.top, behavior: 'instant' }));
   }
 </script>
 
@@ -68,7 +70,7 @@ ABOUTME: Scrolling moves the store to a step; the URL always describes what is o
     gap: 2.25rem;
     max-width: 116rem;
     margin: 0 auto;
-    padding: 0 1rem 0 clamp(1rem, 3.5vw, 3.25rem);
+    padding: 0 max(1rem, env(safe-area-inset-right)) 0 var(--left-edge);
   }
 
   .story {
@@ -87,7 +89,7 @@ ABOUTME: Scrolling moves the store to a step; the URL always describes what is o
     main {
       grid-template-columns: min(17rem, 45%) minmax(0, 1fr);
       gap: 1rem;
-      padding: 0 1rem;
+      padding-left: max(1rem, env(safe-area-inset-left));
     }
   }
 
@@ -110,6 +112,19 @@ ABOUTME: Scrolling moves the store to a step; the URL always describes what is o
       height: 58svh;
       margin: 0 -1rem;
       padding: 0 1rem;
+      pointer-events: none;
+    }
+  }
+
+  /* A window enlarged to 400% has no room for the words under the picture, so they pass over it. */
+  @media (max-width: 30rem) and (max-height: 17rem) {
+    .stage {
+      z-index: 0;
+      height: 100svh;
+    }
+
+    .story {
+      z-index: 1;
       pointer-events: none;
     }
   }

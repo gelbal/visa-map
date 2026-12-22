@@ -52,7 +52,7 @@ ABOUTME: The picker is part of the sentence. The choice stays with the reader th
     display: grid;
     grid-template-rows: auto auto 1fr auto auto;
     min-height: 100svh;
-    padding: clamp(1.25rem, 3vw, 2.75rem) clamp(1rem, 3.5vw, 3.25rem) 0.75rem;
+    padding: clamp(1.25rem, 3vw, 2.75rem) var(--right-edge) 0.75rem var(--left-edge);
   }
 
   h1 {
@@ -84,7 +84,7 @@ ABOUTME: The picker is part of the sentence. The choice stays with the reader th
 
   .skyline {
     height: clamp(7rem, 24svh, 17rem);
-    margin: 0 calc(-1 * clamp(1rem, 3.5vw, 3.25rem));
+    margin: 0 calc(-1 * var(--right-edge)) 0 calc(-1 * var(--left-edge));
     border-bottom: 4px solid var(--ink);
   }
 
@@ -98,7 +98,7 @@ ABOUTME: The picker is part of the sentence. The choice stays with the reader th
   .start {
     position: absolute;
     top: clamp(1.25rem, 3vw, 2.75rem);
-    right: clamp(1rem, 3.5vw, 3.25rem);
+    right: var(--right-edge);
     display: grid;
     justify-items: center;
     color: inherit;
@@ -114,8 +114,10 @@ ABOUTME: The picker is part of the sentence. The choice stays with the reader th
     stroke-width: 4;
   }
 
-  .start:hover svg {
-    translate: 0 0.35rem;
+  @media (hover: hover) {
+    .start:hover svg {
+      translate: 0 0.35rem;
+    }
   }
 
   @media (max-width: 52rem) and (orientation: portrait), (max-width: 30rem) {
@@ -123,8 +125,48 @@ ABOUTME: The picker is part of the sentence. The choice stays with the reader th
       font-size: 22.5vw;
     }
 
+    /* One line on the narrowest phones too. */
+    .question {
+      font-size: clamp(1.3rem, 7.4vw, 1.6rem);
+    }
+
+    .skyline {
+      height: clamp(5rem, 24svh, 17rem);
+    }
+
     .start {
       display: none;
+    }
+  }
+
+  /* A phone held sideways is low, so the title takes one line and the bars get what is left. */
+  @media (max-height: 30rem) and (orientation: landscape) {
+    header {
+      padding-top: 1rem;
+    }
+
+    h1 {
+      max-width: none;
+      font-size: min(18svh, 9vw);
+      line-height: 1;
+    }
+
+    .line {
+      margin-top: 0.25rem;
+    }
+
+    .question {
+      padding: 0.5rem 0;
+      font-size: 1.4rem;
+    }
+
+    .start {
+      top: 1rem;
+      font-size: 1rem;
+    }
+
+    .start svg {
+      width: 2.5rem;
     }
   }
 </style>

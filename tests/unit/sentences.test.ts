@@ -5,7 +5,7 @@ import { nameInText } from '../../src/data/country-names.ts';
 import { Dataset } from '../../src/data/dataset.ts';
 import { comparisonLabel, groupName, relationLabel, relationSummary, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
 import {
-  closedDoors, comparisonSentence, dateNote, doorsBetweenGroups, groupSentence, inWords, neighbourSentence,
+  closedDoors, comparisonSentence, dateNote, doorsBetweenGroups, groupSentence, inWords, neighbourSentence, spreadOf,
   rankSentence, refusal, relationSentences, welcomeSentence, yearsSentences,
 } from '../../src/data/sentences.ts';
 import { sceneFor } from '../../src/scene/scene.ts';
@@ -74,7 +74,11 @@ describe('the doors that are closed', () => {
   it.each(everyPassport)('are said to refuse %s only where a place does', (iso3) => {
     const refusing = everyPassport.filter((place) => data.access('latest', iso3, place) === 'N').length;
     const words = refusing === 0 ? '' : `, and ${inWords(refusing)} ${refusing === 1 ? 'refuses' : 'refuse'} entry`;
-    expect(closedDoors(iso3, data).split('until the paperwork is done')[1]).toBe(words);
+    const [doors, refused] = closedDoors(iso3, data).split(' closed until the paperwork is done');
+    expect(refused).toBe(words);
+    // A place that refuses entry has no paperwork to offer, so it is counted once.
+    const waiting = everyPassport.length - 1 - data.openDoors('latest', iso3) - refusing;
+    expect(doors).toBe(`${refusing === 0 ? 'The other' : 'Another'} ${waiting} ${waiting === 1 ? 'door stays' : 'doors stay'}`);
     expect(refusal(iso3, data)).toBe({ 0: '', 1: 'The black one refuses this passport.' }[refusing] ?? 'The black ones refuse this passport.');
   });
 });
@@ -106,21 +110,50 @@ describe('the groups of the reader', () => {
       const { count } = counts.find(({ group }) => group === most[2])!;
       expect(count).toBeGreaterThan(twoWay.length / 2);
       expect(most[1] === 'Most').toBe(count < twoWay.length);
+      const { members } = groups.find(({ id }) => groupName(id).toLowerCase() === most[2])!;
+      expect(text).toContain(`The ${most[2]} has ${members.length} countries, ${spreadOf(members, data)}.`);
       expect(text.includes('groups follow the whole pattern of links')).toBe(own !== undefined && groupName(own.id).toLowerCase() !== most[2]);
     }
     expect([spread, most, only, none].filter(Boolean), headline).toHaveLength(1);
 
     if (own) {
-      const [start, first, second, third, rest] = groupSentence(name, iso3, data).match(/^.* is in the \w+ group, with (.*), (.*), (.*) and (\d+) others\./)!;
-      expect(start).toContain(`is in the ${groupName(own.id).toLowerCase()}, with`);
-      const byPeople = own.members.filter((member) => member !== iso3).toSorted((a, b) => data.country(b).population - data.country(a).population);
-      expect([first, second, third]).toEqual(byPeople.slice(0, 3).map((member) => nameInText(data.country(member))));
-      expect(Number(rest)).toBe(byPeople.length - 3);
+      const place = `the ${groupName(own.id).toLowerCase()} of ${own.members.length} countries, ${spreadOf(own.members, data)}.`;
+      expect(groupSentence(name, iso3, data)).toContain(` is in ${place}`);
     } else {
       expect(everyPassport.filter((other) => linked(iso3, other))).toEqual([]);
       expect(groupSentence(name, iso3, data)).toMatch(/ has no two-way door without a visa, so it is in no group\.$/);
     }
     expect(groupSentence(name, iso3, data).includes('three of ten runs')).toBe(own !== undefined && own.confidence[iso3] < 0.7);
+  });
+});
+
+describe('where the members of a group are', () => {
+  const everyGroup = data.meta.snapshots.flatMap(({ id }) => (
+    (data.communities(id)?.groups ?? []).map(({ id: group, members }) => ({ snapshot: id, group, members }))
+  ));
+
+  it.each(everyGroup)('adds up for the $group group of $snapshot', ({ members }) => {
+    const spread = spreadOf(members, data);
+    const only = spread.match(/^all in (?:the )?(\w+)$/);
+    if (only) return expect(members.every((iso3) => data.country(iso3).region === only[1])).toBe(true);
+    let [sum, named] = [0, 0];
+    for (const part of spread.split(/, | and /)) {
+      const [, count, region] = part.match(/^(\w+) (?:in (?:the )?(\w+)|elsewhere)$/)!;
+      const inRegion = members.filter((iso3) => data.country(iso3).region === region).length;
+      const number = Array.from({ length: members.length + 1 }, (_, i) => inWords(i)).indexOf(count);
+      if (region) expect(number).toBe(inRegion);
+      if (region) named += number;
+      sum += number;
+    }
+    expect(sum).toBe(members.length);
+    expect(named).toBeGreaterThan(members.length / 2);
+  });
+
+  it('reads as plain words', () => {
+    const spread = (id: string) => spreadOf(data.communities('latest')!.groups.find((group) => group.id === id)!.members, data);
+    expect(spread('west')).toBe('42 in Europe, 15 in the Americas and 15 elsewhere');
+    expect(spread('eurasia')).toBe('34 in Asia and nine elsewhere');
+    expect(spread('west-africa')).toBe('all in Africa');
   });
 });
 
@@ -149,6 +182,8 @@ describe('the neighbours of the reader', () => {
     expect(neighbourSentence('Türkiye', 'TUR', data)).toMatch(/^Of the \d+ other countries in Western Asia, \d+ are in the purple group with Türkiye, and .* in none\.$/);
     expect(neighbourSentence('Afghanistan', 'AFG', data)).toMatch(/^Afghanistan is in no group, although .* other countries in Southern Asia are\.$/);
     expect(neighbourSentence('Canada', 'CAN', data)).toBe('The only other country in Northern America is in the blue group with Canada.');
+    // The region has the same name as one of its countries.
+    expect(neighbourSentence('Micronesia', 'FSM', data)).toMatch(/other countries in the region of Micronesia, /);
   });
 });
 
@@ -157,8 +192,9 @@ describe('names that need an article', () => {
 
   it('are the plural names, the unions and the republics', () => {
     expect(withArticle.map(({ name }) => name)).toEqual(expect.arrayContaining(['Philippines', 'United States', 'Dominican Republic', 'Gambia']));
-    const looksPlural = countries.filter(({ name }) => /^United |Islands$|Republic$|^DR /.test(name));
+    const looksPlural = countries.filter(({ name }) => /^United |Islands$|Republic$/.test(name));
     expect(withArticle).toEqual(expect.arrayContaining(looksPlural));
+    expect(nameInText(data.country('COD'))).toBe('DR Congo');
   });
 
   it.each(everyPassport)('have it in every sentence about %s', (iso3) => {
@@ -186,6 +222,15 @@ describe('names that need an article', () => {
   });
 });
 
+describe('sceneTitle', () => {
+  it('says the month where two snapshots share a year, because their rules differ', () => {
+    const title = (snapshot: string) => sceneTitle(sceneFor('TUR', { colour: 'access', snapshot }), data);
+    expect(title('2026-02')).toMatch(/, Feb 2026$/);
+    expect(title('latest')).toMatch(/, Dec 2026$/);
+    expect(title('2018')).toMatch(/, 2018$/);
+  });
+});
+
 describe('comparisonSentence', () => {
   it('counts what opens to each of two passports, and says none for zero', () => {
     const sentence = comparisonSentence('TUR', 'DEU', 'latest', data);
@@ -194,6 +239,17 @@ describe('comparisonSentence', () => {
     expect(counts[0]).toBe(countries.length - 2);
     expect(counts.slice(1).reduce((sum, count) => sum + count)).toBe(counts[0]);
     expect(comparisonSentence('AFG', 'SGP', 'latest', data)).toMatch(/, (none|\d+) to Afghanistan only,/);
+  });
+
+  it('agrees with a count of one', () => {
+    expect(comparisonSentence('AGO', 'BTN', 'latest', data, 'in')).toMatch(/^Of the 197 other passports, one is let in by both, /);
+    for (const first of ['AFG', 'AGO', 'BTN', 'PRK']) {
+      for (const second of everyPassport.filter((iso3) => iso3 !== first)) {
+        for (const direction of ['out', 'in'] as const) {
+          expect(comparisonSentence(first, second, 'latest', data, direction)).not.toMatch(/\b1 (are|open)/);
+        }
+      }
+    }
   });
 
   it('counts the passports that two destinations let in, like the picture beside it', () => {

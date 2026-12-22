@@ -48,21 +48,20 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
 <section id="choose" data-step>
   <h2>Your passport decides where you need permission first</h2>
   <p>
-    The word visa is usually traced to a Latin phrase for “a paper that has been seen”. This page compares the rules for
-    {facts.number('passport-count')} passports, as they stood in {asOf}.
-  </p>
-  <p>
     The darker the green, the more doors a passport opens.
     {@render about(`The orange one is ${READER}, here and in every picture that follows.`)}
+  </p>
+  <p>
+    The word visa is usually traced to a Latin phrase for “a paper that has been seen”. This page compares the rules for
+    {facts.number('passport-count')} passports, as they stood in {asOf}.
   </p>
 </section>
 
 <section id="your-doors" data-step>
   <h2>{own.out} places let you in without a visa arranged first</h2>
   <p>
-    {@render about(`A passport from ${READER} opens the green doors.`)}
-    Some places ask for no visa at all, some issue one when you arrive, and some want a short online registration. Hatched places want
-    an e-visa first, and grey ones a full visa. {refusal(reader, data)}
+    {@render about(`A passport from ${READER} opens the green doors: places that ask for no visa, issue one when you arrive, or want only a short online registration.`)}
+    Hatched places want an e-visa first, and grey ones a full visa. {refusal(reader, data)}
   </p>
 </section>
 
@@ -96,7 +95,7 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
   <h2>Half of the world’s people live in countries whose passports open {facts.number('typical-person-passport')} doors or fewer</h2>
   <p>
     The same bars are now as wide as each country’s population.
-    {@render about(`The orange one is ${READER}, ${peopleOf(data.country(reader).population)} wide.`)}
+    {@render about(`The orange one marks ${READER}, home to ${peopleOf(data.country(reader).population)}.`)}
   </p>
   <p>
     Count countries, and the halfway mark is {facts.number('median-passport')} doors. Count people, and it is
@@ -142,7 +141,7 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
   </p>
   <p>{@render about(groupSentence(READER, reader, data))}</p>
   <p>
-    Of the pairs inside a group with an open door, {facts.percent('one-way-share-inside')} are open one way only. Keep the groups and every
+    Now count visas on arrival again. Of the pairs inside a group with an open door, {facts.percent('one-way-share-inside')} are open one way only. Keep the groups and every
     country’s number of doors, deal the doors out at random, and it would be {facts.percent('one-way-share-inside-chance')}. Part of
     that gap is built in, because the groups are made from two-way doors.
   </p>
@@ -173,7 +172,7 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
 <section id="every-rule" data-step>
   <h2>Open doors mostly go both ways inside a group, and one way between groups</h2>
   <p>
-    Every rule at once, with visas on arrival counted as open doors again. Each row is a passport and each column a place it wants
+    Every rule at once, with every open door. Each row is a passport and each column a place it wants
     to enter, both in the order of the groups. {@render about(`The orange row and column are ${READER}.`)}
     The strips along the edges carry the group colours. The figures are the share of rules in a block that open a door.
   </p>
@@ -223,6 +222,7 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
   countries={data.countries.filter(({ iso3 }) => iso3 !== reader)}
   value={store.other}
   label="In comparison, a passport from"
+  kind="other passport"
   tone="other"
   onpick={(iso3) => store.compareWith(iso3)}
 />
@@ -260,12 +260,14 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
       padding: 1rem 0 3rem;
     }
 
-    /* The map is lower than the other pictures, so its words can start higher. */
-    #choose,
-    #your-doors,
-    #two-passports,
-    #groups-on-the-map {
-      scroll-margin-top: 44svh;
+    /* The map is lower than the other pictures, so its words can start higher: see Stage.svelte. */
+    @media (min-height: 28rem) {
+      #choose,
+      #your-doors,
+      #two-passports,
+      #groups-on-the-map {
+        scroll-margin-top: 44svh;
+      }
     }
 
     h2 {
@@ -274,6 +276,20 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
 
     p {
       font-size: 1.05rem;
+    }
+  }
+
+  /* Each picture is seen in full before its words pass over it: see App.svelte. */
+  @media (max-width: 30rem) and (max-height: 17rem) {
+    section {
+      scroll-margin-top: -65svh;
+      margin: 0 -1rem;
+      padding: 131svh 1rem 1rem;
+      background: linear-gradient(transparent 130svh, var(--paper) 130svh);
+    }
+
+    section > * {
+      pointer-events: auto;
     }
   }
 </style>

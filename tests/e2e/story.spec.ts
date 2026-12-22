@@ -89,7 +89,7 @@ test('the reader can compare with any other country in the sentence, and the cho
   const field = site.getByRole('combobox', { name: 'In comparison, a passport from' });
   await expect(field).toBeFocused();
   await field.fill('netherl');
-  await expect(site.getByText('No passport matches').filter({ visible: true })).toHaveCount(1);
+  await expect(site.getByText('No other passport matches').filter({ visible: true })).toHaveCount(1);
   await expect(field).toHaveAttribute('aria-expanded', 'false');
   await field.fill('japan');
   await site.keyboard.press('Enter');
@@ -292,6 +292,10 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('#every-rule')).toContainText(`${percent('one-way-favours-more-doors')} of the time`);
     await expect(page.locator('#explore').getByRole('button')).toHaveCount(0);
     await expect(page.locator('#explore').getByRole('radio')).toHaveCount(0);
+    for (const country of await page.locator('main button:visible').all()) {
+      await expect(country).toBeDisabled();
+      await expect(country).toHaveAccessibleName(/^(Türkiye|Afghanistan)$/);
+    }
     await expect(page.locator('main noscript')).toBeVisible();
     await expect(page.locator('main noscript')).toContainText('A moving picture stands here when JavaScript runs.', { useInnerText: true });
     await expect(page.getByRole('combobox', { name: 'I hold a passport from' })).toBeDisabled();
@@ -307,4 +311,6 @@ test('the story reads when the data cannot be loaded, and the error is not hidde
   await expect(page.locator('#choose')).toBeVisible();
   await expect(figure(page)).toHaveCount(0);
   await expect(page.getByRole('alert')).toContainText('The pictures could not be loaded.');
+  await expect(page.locator('.stage')).not.toContainText('loading', { useInnerText: true });
+  await expect(page.locator('#choose').getByRole('button')).toBeDisabled();
 });

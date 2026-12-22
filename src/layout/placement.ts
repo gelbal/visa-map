@@ -7,6 +7,8 @@ export const TILE = 20;
 export interface Box {
   width: number;
   height: number;
+  /** How much larger the reader's browser shows text than usual. The names inside a picture keep their size. */
+  textScale?: number;
 }
 
 /** Below this width, in pixels, layouts use smaller text and margins. */
@@ -18,7 +20,7 @@ export const isNarrow = (box: Box) => box.width < NARROW;
  * The stylesheets make the legend small there too.
  */
 const LOW = 304;
-export const isLow = (box: Box) => box.height < LOW;
+export const isLow = ({ height, textScale = 1 }: Box) => height < LOW * textScale;
 
 /** Size of the code on a tile, as a share of the tile, and the smallest one that can be read. */
 export const CODE_SHARE = 0.38;

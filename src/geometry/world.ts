@@ -108,7 +108,11 @@ function circle(radius: number): Ring {
 
 function cameraOn(region: RegionId, projection: GeoProjection, box: Box, frame: Box): Camera {
   const area = regions[region].box;
-  if (!area) return { zoom: 1, x: 0, y: (frame.height - box.height) / 2 };
+  if (!area) {
+    // A long legend can leave less height than the world was drawn for.
+    const zoom = Math.min(1, frame.height / box.height);
+    return { zoom, x: (frame.width - box.width * zoom) / 2, y: (frame.height - box.height * zoom) / 2 };
+  }
 
   const [west, south, east, north] = area;
   const middle = (west + east) / 2;

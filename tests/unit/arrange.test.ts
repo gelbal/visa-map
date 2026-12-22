@@ -6,7 +6,7 @@ import { legendFor } from '../../src/colour/legend.ts';
 import { factAbout, groupName, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
 import { Dataset } from '../../src/data/dataset.ts';
 import { projectWorld } from '../../src/geometry/world.ts';
-import { arrange, blendArrangements, legendHeight } from '../../src/layout/arrange.ts';
+import { arrange, blendArrangements, legendHeight, legendRoom } from '../../src/layout/arrange.ts';
 import { highlightLine } from '../../src/layout/chart-pictures.ts';
 import { pin, rectOf, rectOfWords } from '../../src/layout/drawing.ts';
 import { overlap, type Rect } from '../../src/layout/labels.ts';
@@ -191,6 +191,63 @@ describe.each(boxes)('arrange at $width px', (box) => {
 /** Touching is allowed, and widths are estimates. */
 const inside = ({ left, right, top, bottom }: Rect): Rect => ({ left: left + 1, right: right - 1, top: top + 1, bottom: bottom - 1 });
 
+/** What the picture gets at 320 by 454 and 568 by 320 pixels, and in a desktop window that is enlarged four times. */
+describe.each([{ width: 284, height: 209 }, { width: 275, height: 239 }, { width: 288, height: 190 }])('a small picture of $width by $height px', (box) => {
+  const isInside = ({ left, right, top, bottom }: Rect) => left >= -1 && right <= box.width + 1 && top >= -1 && bottom <= box.height + 1;
+  const world = projectWorld(topology, countries, { width: box.width, height: Math.min(box.height - legendRoom(box), Math.round(box.width / 2)) });
+
+  it('keeps the whole world on the map, however long the names in the legend are', () => {
+    for (const [reader, other] of [['NLD', 'BIH'], ['VCT', 'CAF'], ['TUR', 'AFG'], ['CAF', 'VCT']]) {
+      const view = settle(sceneFor(reader, { colour: 'comparison', other }), data);
+      const { placements, bottom } = arrange(view, data, world, box);
+      const outside = data.codes.filter((_, i) => placements[i].x < 0 || placements[i].x > box.width || placements[i].y < 0 || placements[i].y > bottom);
+      expect(outside, `${reader} and ${other}`).toEqual([]);
+      expect(bottom + legendHeight(legendFor(view, data), box)).toBeLessThanOrEqual(box.height);
+    }
+  });
+
+  it('counts the lines of a legend entry that is too long for one', () => {
+    const heightOf = (text: string) => legendHeight({ entries: [{ text, colour: palette.relation.out }] }, { ...box, textScale: 1.5 });
+    expect(heightOf('Open to Saint Vincent and the Grenadines only')).toBeGreaterThan(heightOf('Open to both') + 25);
+  });
+
+  it('has room for every country in every list and every year', () => {
+    for (const { id: snapshot } of meta.snapshots) {
+      for (const layout of ['by-access', 'by-relation', 'by-comparison', 'by-community', 'by-region'] as const) {
+        for (const reader of ['TUR', 'AFG', 'DEU', 'ISR']) {
+          const view = settle(sceneFor(reader, { layout, colour: layout === 'by-comparison' ? 'comparison' : 'access', other: 'KEN', snapshot }), data);
+          const { placements } = arrange(view, data, world, box);
+          const outside = data.codes.filter((_, i) => isPresent(placements[i]) && !isInside(rectOf(placements[i])));
+          expect(outside, `${layout} for ${reader} in ${snapshot}`).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('says on every group what matters most about it', () => {
+    if (box.height < 200) return;
+    for (const reader of data.codes) {
+      const details = (id: string) => arrange(steps.find((step) => step.id === id)!.scene(reader, data), data, world, box)
+        .words.filter(({ kind }) => kind === 'detail').map(({ text }) => text).join(' ');
+      expect(details('groups'), reader).toMatch(/42 in Europe.*25 in Africa.*34 in Asia.*All in Africa/);
+      expect(details('between-groups').match(/both ways/g), reader).toHaveLength(5);
+    }
+  });
+
+  it('says what the rows, columns and figures of the grid are', () => {
+    const view = settle(sceneFor('TUR', { layout: 'matrix', colour: 'community' }), data);
+    const { words, matrix } = arrange(view, data, world, box);
+    expect(matrix!.cell).toBeGreaterThan(0);
+    const captions = words.filter(({ kind }) => kind === 'tick');
+    expect(captions.map(({ text }) => text)).toEqual(['Passport', 'Place to enter, % open']);
+    for (const caption of captions) {
+      expect(isInside(rectOfWords(caption)), caption.text).toBe(true);
+      // The colours of the groups stand along the top of the grid, see MatrixCells.svelte.
+      expect(rectOfWords(caption).bottom, caption.text).toBeLessThan(matrix!.top - 10);
+    }
+  });
+});
+
 describe('arrange', () => {
   const [box] = boxes;
   const [world] = worlds;
@@ -284,6 +341,46 @@ describe('arrange', () => {
     for (const [reader, heads] of Object.entries(headsOf)) {
       const { over } = arrange(steps.find(({ id }) => id === 'two-doors')!.scene(reader, data), data, world, box);
       expect(over.filter(({ kind }) => kind === 'link').map(({ d }) => d.split('M').length - 2), reader).toEqual(heads);
+    }
+  });
+});
+
+describe.each(boxes)('the words in a picture at $width px', (box) => {
+  it('say what the dip over the years is, between the edge and the names', () => {
+    const { words, lines } = arrange(scene({ layout: 'by-year', colour: 'plain' }), data, worlds[boxes.indexOf(box)], box);
+    const { left, right } = rectOfWords(words.find(({ text }) => /pandemic/i.test(text))!);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(lines!.right + 1);
+  });
+
+  it('mark the exceptions among the groups, because the names stand on countries of another colour', () => {
+    for (const reader of passports) {
+      const { words, placements, over } = arrange(sceneFor(reader, { colour: 'community' }), data, worlds[boxes.indexOf(box)], box);
+      const pins = over.filter(({ kind }) => kind === 'pin').map(({ d }) => d);
+      for (const { iso3, name } of countries) {
+        const place = placements[data.codes.indexOf(iso3)];
+        const text = words.find((word) => word.kind === 'name' && word.text === name);
+        if (!text || place.asDot) continue;
+        const { left, right, top, bottom } = rectOfWords(text);
+        const isOnIt = left < place.x && place.x < right && top < place.y && place.y < bottom;
+        // A small state that is drawn as a dot in the middle of its neighbour leaves no room for a pin.
+        const isTaken = placements.some((other) => other.asDot && Math.hypot(other.x - place.x, other.y - place.y) < 6);
+        if (!isOnIt && !isTaken) expect(pins, `${name} for ${reader}`).toContain(pin(place));
+      }
+    }
+  });
+
+  it('name the diagonal of the scatter only where they cover no country', () => {
+    const { words, placements } = arrange(scene({ layout: 'by-balance' }), data, worlds[boxes.indexOf(box)], box);
+    const name = words.find(({ text }) => text === 'As many in as out');
+    if (box.width === 950) expect(name).toBeDefined();
+    if (name) expect(data.codes.filter((_, i) => overlap(rectOfWords(name), rectOf(placements[i])))).toEqual([]);
+  });
+
+  it('are large enough to read', () => {
+    for (const layout of layouts) {
+      const { words } = arrange(scene({ layout, colour: 'relation' }), data, worlds[boxes.indexOf(box)], box);
+      for (const { kind, text, size } of words) expect(size, `${layout}: ${text}`).toBeGreaterThanOrEqual(kind === 'share' ? 11 : 11.5);
     }
   });
 });
@@ -432,7 +529,7 @@ describe('factAbout', () => {
     const out = scene({ colour: 'access', subject: 'DEU' });
     expect(factAbout('TUR', out, data)).toBe('Visa-free');
     expect(factAbout('TUR', { ...out, direction: 'in' }, data)).toBe('Visa required');
-    expect(ruleInWords('TUR', 'DEU', 'latest', data)).toBe('With a passport from Türkiye, Germany needs a visa before travel.');
+    expect(ruleInWords('TUR', 'DEU', 'latest', data)).toBe('With a passport from Türkiye, Germany asks for a visa before travel.');
   });
 });
 
