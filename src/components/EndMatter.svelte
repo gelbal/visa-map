@@ -6,9 +6,8 @@ ABOUTME: Numbers and sources come from the data files, so the notes cannot drift
   import type { Iso3 } from '../data/contract.ts';
   import { nameInText } from '../data/country-names.ts';
   import type { Site } from '../data/load.ts';
-  import { dateNote, inWords, RUNS_IN_GROUP } from '../data/sentences.ts';
+  import { inWords, RUNS_IN_GROUP } from '../data/sentences.ts';
   import { inFull, StoryFacts } from '../data/story-facts.ts';
-  import { LATEST } from '../scene/scene.ts';
 
   let { site }: { site: Site } = $props();
 
@@ -16,7 +15,6 @@ ABOUTME: Numbers and sources come from the data files, so the notes cannot drift
   const facts = $derived(new StoryFacts(site));
   const named = (iso3: Iso3) => nameInText(data.country(iso3));
   const variants = $derived(facts.detail<{ variants: { groupSizes: number[] }[] }>('group-robustness').variants.map(({ groupSizes }) => groupSizes.length));
-  const rules = $derived(facts.detail<{ corridors: number }>('corrected-corridors').corridors.toLocaleString('en'));
   const byDate = $derived(site.corrections.toSorted((a, b) => b.effective.localeCompare(a.effective)));
   const sources = $derived([
     ...new Map(data.meta.snapshots.map((snapshot) => [snapshot.source, snapshot])).values(),
@@ -33,13 +31,13 @@ ABOUTME: Numbers and sources come from the data files, so the notes cannot drift
       </p>
       <p>
         It grew out of <a href="legacy/2014/index.html">a preliminary study from 2014</a>, which first looked for groups of countries in
-        their visa rules. This study asks that question again, with newer data and a method that we tested. The code and the text are
+        their visa rules. This study asks that question again, with newer data. The code and the text are
         <a href="https://github.com/gelbal/visa-map">on GitHub</a> under the MIT licence.
       </p>
     </section>
 
     <section>
-      <h2>How we counted</h2>
+      <h2>How the doors are counted</h2>
       <p>
         A door is open if you can travel without getting a visa first: with no visa, with one issued at the border, or after a short
         online registration. An e-visa does not count, because it can be refused before you travel. Other rankings count other places.
@@ -48,30 +46,30 @@ ABOUTME: Numbers and sources come from the data files, so the notes cannot drift
       </p>
       <p>
         For the groups, two countries are linked if each lets the other’s citizens in with no visa or only an online registration. A
-        standard method, called Louvain, looks for sets of countries with more links among themselves than chance would produce. We ran
-        it {facts.number('method-runs')} times and kept the best-scoring run. Countries that landed in their group in fewer than
+        standard method, called Louvain, looks for sets of countries with more links among themselves than chance would produce. It ran
+        {facts.number('method-runs')} times, and the best-scoring run was kept. Countries that landed in their group in fewer than
         {RUNS_IN_GROUP} runs out of ten are marked as standing between groups.
       </p>
       <p>
         The number of groups depends on the settings: {inWords(variants.length)} combinations gave between {inWords(Math.min(...variants))}
         and {inWords(Math.max(...variants))}. In every one, at least {facts.atLeast('group-robustness')} of the open pairs between groups
-        were one-way. We also dealt the doors out at random, but kept the groups, and for every country the number of doors its passport
-        opens and the number of passports it lets in. The two-way doors inside groups go far beyond that. The one-way doors between groups
+        were one-way. As a test the doors were also dealt out at random, while every country kept its group, the number of doors its
+        passport opens and the number of passports it lets in. The two-way doors inside groups go far beyond that. The one-way doors between groups
         do not: much of that pattern appears as soon as some passports open more doors than others.
       </p>
       <p>
-        <a href="https://github.com/gelbal/visa-map/blob/master/docs/methodology.md">The full method</a> lists every check we made.
+        <a href="https://github.com/gelbal/visa-map/blob/master/docs/methodology.md">The full method</a> lists every check.
       </p>
     </section>
 
     <section>
       <h2>What the data misses</h2>
       <p>
-        {dateNote(LATEST, data, facts)} The corrections are a small part of all {rules} rules. Changes that nobody reported, or that we could not confirm
-        from a source, are missing. Sources disagree about Djibouti, which may be less open than shown.
+        The rules come from a public dataset, corrected wherever a dated source showed a change. Changes that nobody reported, or that no
+        source confirms, are missing. Sources disagree about Djibouti, which may be less open than shown.
       </p>
       <details>
-        <summary>The {byDate.length} rule changes we added, with their sources</summary>
+        <summary>The {byDate.length} corrections, with their sources</summary>
         <ul class="changes">
           {#each byDate as { id, destination, passports, effective, reason, sourceTitle, sourceUrl } (id)}
             <li>
@@ -87,8 +85,8 @@ ABOUTME: Numbers and sources come from the data files, so the notes cannot drift
     <section>
       <h2>Contested places</h2>
       <p>
-        A place has a row if it issues its own passport and our source lists it. That is why Kosovo, Palestine, Taiwan, Hong Kong and
-        Macao are here. It says nothing about their legal status. We say “countries” for short.
+        A place has a row if it issues its own passport and the source lists it. That is why Kosovo, Palestine, Taiwan, Hong Kong and
+        Macao are here. It says nothing about their legal status. The text says “countries” for short.
       </p>
       <p>
         Dashed lines mark Crimea, Western Sahara, the Golan Heights and Kashmir as disputed, and take no position on where a border
@@ -96,7 +94,7 @@ ABOUTME: Numbers and sources come from the data files, so the notes cannot drift
         Golan Heights are coloured with Israel, which controls them; the United Nations regards them as occupied Syrian land.
       </p>
       <p>
-        Northern Cyprus and Somaliland are drawn with Cyprus and Somalia, although the rules on the ground can differ. Our source counts
+        Northern Cyprus and Somaliland are drawn with Cyprus and Somalia, although the rules on the ground can differ. The source counts
         Palestine as open to most passports, although Israel controls the crossings into the West Bank.
       </p>
     </section>

@@ -45,7 +45,7 @@ ABOUTME: The picker is part of the sentence. The choice stays with the reader th
 <style>
   header {
     --field: var(--selected);
-    --field-ink: #12241a;
+    --field-ink: var(--on-selected);
     --field-border: var(--selected);
 
     position: relative;

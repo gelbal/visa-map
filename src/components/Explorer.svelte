@@ -4,11 +4,11 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
 -->
 <script lang="ts">
   import type { Iso3 } from '../data/contract.ts';
-  import { nameInText } from '../data/country-names.ts';
+  import { articleOf, nameInText } from '../data/country-names.ts';
   import { ruleInWords } from '../data/facts.ts';
-  import type { Site } from '../data/load.ts';
   import { comparisonSentence, dateNote } from '../data/sentences.ts';
-  import { inFull, StoryFacts } from '../data/story-facts.ts';
+  import type { Who } from '../data/slots.ts';
+  import { inFull } from '../data/story-facts.ts';
   import { regionIds, regions } from '../geometry/regions.ts';
   import {
     arrangedAs, arrangements, chooseArrangement, chooseColour, chooseYear, colourNames, directionNames, startingPoints, usesDirection,
@@ -19,15 +19,18 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
   import type { SceneStore } from '../scene/store.svelte.ts';
   import { canShow } from '../scene/support.ts';
   import Choice from './Choice.svelte';
-  import PassportPicker from './PassportPicker.svelte';
-  import ReaderMark from './ReaderMark.svelte';
+  import CountryInText from './CountryInText.svelte';
+  import CountryPanel from './CountryPanel.svelte';
 
-  let { site, store }: { site: Site; store: SceneStore } = $props();
+  let { store }: { store: SceneStore } = $props();
 
-  const sheetId = $props.id();
+  const id = $props.id();
+  const panels = { subject: `${id}-subject`, other: `${id}-other` };
   const data = $derived(store.data);
-  const facts = $derived(new StoryFacts(site));
   const scene = $derived(store.scene);
+  const subject = $derived(data.country(scene.subject));
+  const other = $derived(scene.other ? data.country(scene.other) : undefined);
+  const note = $derived(dateNote(scene.snapshot, data));
   const isHere = $derived(store.step === EXPLORER && !store.isPastStory);
   let isOpen = $state(false);
   let isCopied = $state(false);
@@ -52,12 +55,13 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
     store.explore(point.scene(store.passport, data));
   }
 
-  function lookAt(iso3: Iso3 | null) {
-    store.explore({ subject: iso3 ?? store.passport });
-  }
+  /** The same colours as in the picture. After a swap the reader's country comes second. */
+  const toneOf = (iso3: Iso3 | null): Who => (iso3 === store.passport ? 'reader' : 'other');
 
-  function compareWith(iso3: Iso3 | null) {
-    store.explore({ other: iso3 });
+  /** Whatever its place in the sentence, the reader's country stands for their passport in the whole story. */
+  function change(place: 'subject' | 'other', iso3: Iso3 | null) {
+    if (iso3 && scene[place] === store.passport) store.choosePassport(iso3);
+    else store.explore({ [place]: iso3 });
   }
 
   async function copyLink() {
@@ -68,22 +72,22 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
 </script>
 
 <section id={EXPLORER} data-step>
-  <ReaderMark
-    countries={data.countries}
-    reader={store.reader}
-    following={data.country(store.passport)}
-    onpick={(iso3) => store.choosePassport(iso3)}
-  />
   <h2>Explore it yourself</h2>
-  <p>
-    Pick a starting point, or ask your own question.
-    {#if scene.layout === 'matrix'}
-      Press a square in the picture to read that pair in words.
-    {:else}
-      Press a country in the picture to pair it with {nameInText(data.country(scene.subject))}.
-    {/if}
-    <a href={`#${backTo}`}>Back to the story</a>, or <a href="#top">start it again from the top</a>.
+  <p class="pair" data-needs-script>
+    Look at {articleOf(subject)}<CountryInText name={subject.name} tone={toneOf(scene.subject)} panel={panels.subject} />
+    together with {other ? articleOf(other) : ''}<CountryInText name={other?.name ?? 'any country'} tone={toneOf(scene.other)} panel={panels.other} />.
   </p>
+  {#if scene.other}
+    <p>
+      {ruleInWords(scene.subject, scene.other, scene.snapshot, data)}
+      {ruleInWords(scene.other, scene.subject, scene.snapshot, data)}
+      {#if data.snapshot(scene.snapshot).comparable.opensDoor}
+        {comparisonSentence(scene.subject, scene.other, scene.snapshot, data, usesDirection(scene) ? scene.direction : 'out')}
+      {/if}
+      <button type="button" class="plain" onclick={() => store.explore({ subject: scene.other!, other: scene.subject })}>Swap the two</button>
+    </p>
+  {/if}
+  <p><a href={`#${backTo}`}>Back to the story</a>, or <a href="#top">start it again from the top</a>.</p>
 
   <ul class="starts" data-needs-script>
     {#each startingPoints as point (point.label)}
@@ -98,40 +102,13 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
     data-needs-script
     class={['handle', { here: isHere }]}
     aria-expanded={isOpen}
-    aria-controls={sheetId}
+    aria-controls={`${id}-sheet`}
     onclick={() => (isOpen = !isOpen)}
   >
     {isOpen ? 'Hide the controls' : 'Change the picture'}
   </button>
 
-  <div id={sheetId} class={['sheet', { open: isOpen && isHere }]} role="group" aria-label="Controls" data-needs-script>
-    <div class="pair">
-      <PassportPicker
-        countries={data.countries}
-        value={scene.subject === scene.reader ? null : scene.subject}
-        placeholder={data.country(scene.subject).name}
-        label="Look at"
-        onpick={lookAt}
-      />
-      <PassportPicker
-        countries={data.countries}
-        value={scene.other}
-        placeholder="any country"
-        label="together with"
-        onpick={compareWith}
-      />
-      {#if scene.other}
-        <p>{ruleInWords(scene.subject, scene.other, scene.snapshot, data)}</p>
-        <p>{ruleInWords(scene.other, scene.subject, scene.snapshot, data)}</p>
-        {#if data.snapshot(scene.snapshot).comparable.opensDoor}
-          <p>{comparisonSentence(scene.subject, scene.other, scene.snapshot, data, usesDirection(scene) ? scene.direction : 'out')}</p>
-        {/if}
-        <button type="button" class="plain" onclick={() => store.explore({ subject: scene.other!, other: scene.subject })}>
-          Swap the two
-        </button>
-      {/if}
-    </div>
-
+  <div id={`${id}-sheet`} class={['sheet', { open: isOpen && isHere }]} role="group" aria-label="Controls" data-needs-script>
     <Choice
       question="Colour shows"
       options={colourOptions}
@@ -172,8 +149,27 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
         </button>
       {/if}
     </div>
-    <p class="aside">{dateNote(scene.snapshot, data, facts)}</p>
+    {#if note}<p class="aside">{note}</p>{/if}
   </div>
+
+  <CountryPanel
+    id={panels.subject}
+    countries={data.countries}
+    value={scene.subject}
+    label="Look at"
+    tone={toneOf(scene.subject)}
+    onpick={(iso3) => change('subject', iso3)}
+  />
+  <CountryPanel
+    id={panels.other}
+    countries={data.countries}
+    value={scene.other}
+    placeholder="any country"
+    label="together with"
+    tone={toneOf(scene.other)}
+    canClear
+    onpick={(iso3) => change('other', iso3)}
+  />
 </section>
 
 <style>
@@ -192,6 +188,10 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
 
   p {
     margin: 0 0 0.75rem;
+  }
+
+  .pair {
+    line-height: 1.7;
   }
 
   .starts {
@@ -225,22 +225,6 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
     background: var(--hover);
   }
 
-  .pair {
-    display: grid;
-    gap: 0.6rem;
-    margin-bottom: 1.25rem;
-    font-weight: 700;
-
-    --field-width: 14em;
-  }
-
-  .pair p {
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 400;
-    line-height: 1.4;
-  }
-
   .plain {
     justify-self: start;
     min-height: 2.75rem;
@@ -271,10 +255,6 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
   }
 
   @media (max-width: 52rem) and (orientation: portrait), (max-width: 30rem) {
-    .pair {
-      --field-width: 11em;
-    }
-
     section {
       scroll-margin-top: 57svh;
       min-height: 60svh;

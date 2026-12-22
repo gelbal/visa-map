@@ -8,10 +8,13 @@ export interface Group {
   members: string[];
   /** A second, lighter text under the name. */
   detail?: string;
+  /** Drawn before the name, when the tiles themselves have another colour. */
+  colour?: string;
 }
 
 export interface GroupLabel {
   text: string;
+  colour?: string;
   count: number;
   /** Start of the label's baseline. */
   x: number;
@@ -37,11 +40,13 @@ const TILE_SHARE = 0.9;
 /** Size of the detail text and its line, compared to the name. */
 export const DETAIL_SIZE = 0.85;
 const DETAIL_LINE = 1.15;
+/** The room for a colour before a name, compared to the size of the name. */
+export const SWATCH_SHARE = 1.05;
 /** Space between two columns, compared to the size of a name. */
 const COLUMN_GAP = 1.5;
 
 export function packGroups(groups: Group[], box: Box): PackedGroups {
-  const widestLabel = Math.max(...groups.map(({ text, members }) => textWidth(`${text} ${members.length}`, 1)));
+  const widestLabel = Math.max(...groups.map(({ text, members, colour }) => textWidth(`${text} ${members.length}`, 1) + (colour ? SWATCH_SHARE : 0)));
   const labelSize = Math.min(isNarrow(box) ? 14 : 19, box.width / widestLabel);
   const columnGap = labelSize * COLUMN_GAP;
   const mostColumns = Math.max(1, Math.floor((box.width + columnGap) / (widestLabel * labelSize + columnGap)));
@@ -72,7 +77,7 @@ function pack(groups: Group[], box: Box, cell: number, columns: number, labelSiz
   let column = 0;
   let bottom = 0;
 
-  for (const { text, members, detail = '' } of groups) {
+  for (const { text, members, colour, detail = '' } of groups) {
     const lines = detail ? wrapText(detail, columnWidth, labelSize * DETAIL_SIZE) : [];
     const labelHeight = nameHeight + lines.length * labelSize * DETAIL_LINE;
     const height = labelHeight + Math.ceil(members.length / perRow) * cell;
@@ -84,7 +89,7 @@ function pack(groups: Group[], box: Box, cell: number, columns: number, labelSiz
 
     const left = column * (columnWidth + columnGap);
     const top = bottom + labelHeight;
-    labels.push({ text, count: members.length, x: left, y: top - labelHeight + nameHeight * 0.7, detail: lines });
+    labels.push({ text, colour, count: members.length, x: left, y: top - labelHeight + nameHeight * 0.7, detail: lines });
     members.forEach((code, i) => {
       const [x, y] = [left + ((i % perRow) + 0.5) * cell, top + (Math.floor(i / perRow) + 0.5) * cell];
       places.set(code, tileAt(x, y, cell * TILE_SHARE));

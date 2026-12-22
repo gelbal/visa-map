@@ -82,9 +82,9 @@ export class SceneStore {
   choosePassport(iso3: Iso3 | null) {
     this.reader = iso3;
     if (!this.detour) return;
-    const isAboutReader = this.detour.subject === this.detour.reader;
-    const subject = isAboutReader ? this.passport : this.detour.subject;
-    this.detour = { ...this.detour, reader: this.passport, subject };
+    const { reader, subject, other } = this.detour;
+    const follow = (country: Iso3) => (country === reader ? this.passport : country);
+    this.detour = { ...this.detour, reader: this.passport, subject: follow(subject), other: other && follow(other) };
   }
 
   compareWith(iso3: Iso3 | null) {

@@ -3,8 +3,9 @@
 import type { AccessCode, Iso3, PassportCounts, Passports } from './contract.ts';
 import { capitalised, nameInText } from './country-names.ts';
 import { LEAST_CONFIDENCE, type Dataset, type Relation } from './dataset.ts';
-import { plural } from './facts.ts';
-import { inFull, type StoryFacts } from './story-facts.ts';
+import { groupName, largestOf, plural } from './facts.ts';
+import { OTHER, READER } from './slots.ts';
+import { inFull } from './story-facts.ts';
 import { doorExamples, type DoorExample } from '../scene/examples.ts';
 import { MOST_LISTED, MOST_SHARED, SMALL_PLACE } from '../scene/names.ts';
 import { LATEST, type Direction } from '../scene/scene.ts';
@@ -67,7 +68,7 @@ function hurdle(code: AccessCode, place: string): string {
   return `need ${code === 'E' ? 'an e-visa' : 'a visa'} before they can enter ${place}`;
 }
 
-/** One sentence or two for each arrow in the picture of example doors. */
+/** One sentence or two for each arrow in the picture of example doors. The first one is where the reader can change the country. */
 export function exampleSentences(iso3: Iso3, data: Dataset): string[] {
   const named = (code: Iso3) => nameInText(data.country(code));
   const examples = doorExamples(iso3, data);
@@ -78,19 +79,21 @@ export function exampleSentences(iso3: Iso3, data: Dataset): string[] {
   };
   const both = examples.find(({ relation }) => relation === 'both');
   const twoWay = both
-    ? `${capitalised(named(iso3))} and ${named(both.iso3)} let each other’s citizens in. That door opens both ways, so the arrow has two heads.`
-    : `${capitalised(named(iso3))} lets in nobody without a visa arranged first, so no arrow here has two heads.`;
+    ? `${READER} and ${named(both.iso3)} let each other’s citizens in. That door opens both ways, so the arrow has two heads.`
+    : `${READER} lets in nobody without a visa arranged first, so no arrow here has two heads.`;
   return [twoWay, ...examples.filter((example) => example !== both).map(oneWay)];
 }
 
-/** What changes for a reader who trades their passport for another one: what stays open, what closes and what opens. */
+/** What changes for a reader who trades their passport for another one. Both countries can be changed in the first paragraph. */
 export function tradeWords(reader: Iso3, other: Iso3, data: Dataset): { headline: string; text: string[] } {
-  const named = (iso3: Iso3) => nameInText(data.country(iso3));
   const comparison = data.comparison(LATEST, reader, other, 'out');
   const [kept, lost, gained] = (['both', 'out', 'in'] as const).map((wanted) => comparison.find(({ relation }) => relation === wanted)!.members);
-  const headline = `Trade your passport for one from ${named(other)}, and ${tradeInWords(lost.length, gained.length)}`;
+  const headline = `Trade your passport, and ${tradeInWords(lost.length, gained.length)}`;
+  const [own, theirs] = [reader, other].map((iso3) => data.openDoors(LATEST, iso3));
+  const start = `A passport from ${READER} opens ${plural(own, 'door')}. ` +
+    `In comparison, a passport from ${OTHER} ${own === theirs ? 'also ' : ''}opens ${plural(theirs, 'door')}${superlative(other, data)}.`;
 
-  const stays = `${capitalised(doorsInWords(kept.length))} ${kept.length === 1 ? 'stays' : 'stay'} open.`;
+  const stays = lost.length === 0 ? 'All of yours stay open.' : `Of yours, ${inWords(kept.length)} ${kept.length === 1 ? 'stays' : 'stay'} open.`;
   const closing = lost.length >= gained.length
     ? listed('The door that closes is', 'The doors that close are', lost, data)
     : closingInWords(lost, data);
@@ -100,7 +103,8 @@ export function tradeWords(reader: Iso3, other: Iso3, data: Dataset): { headline
   const changes = gained.length > lost.length ? [opening, closing] : [closing, opening];
   const isOpenBetween = [[reader, other], [other, reader]].some(([from, to]) => data.opensDoor(data.access(LATEST, from, to)));
   const uncounted = isOpenBetween ? 'The two countries themselves are not counted.' : '';
-  const account = [superlative(other, data), stays, ...changes, uncounted].filter(Boolean).join(' ');
+  const isWithin = theirs === kept.length;
+  const account = [start, ...(isWithin ? ['All of them are open to you already.'] : [stays, ...changes]), uncounted].filter(Boolean).join(' ');
 
   const people = (iso3: Iso3) => data.country(iso3).population;
   const small = kept.filter((iso3) => people(iso3) < SMALL_PLACE).sort((a, b) => people(a) - people(b));
@@ -134,16 +138,15 @@ function openingInWords(places: Iso3[], data: Dataset): string {
 }
 
 function closingInWords(places: Iso3[], data: Dataset): string {
-  if (places.length === 0) return 'None of yours closes.';
+  if (places.length === 0) return '';
   return `${capitalised(inWords(places.length))} of yours ${places.length === 1 ? 'closes' : 'close'}${listIfShort(places, data)}.`;
 }
 
 function superlative(iso3: Iso3, data: Dataset): string {
   const doors = data.openDoors(LATEST, iso3);
   const others = data.codes.filter((other) => other !== iso3).map((other) => data.openDoors(LATEST, other));
-  const passport = `A passport from ${nameInText(data.country(iso3))}`;
-  if (doors < Math.min(...others)) return `${passport} opens fewer doors than any other.`;
-  return doors > Math.max(...others) ? `${passport} opens more doors than any other.` : '';
+  if (doors < Math.min(...others)) return ', fewer than any other';
+  return doors > Math.max(...others) ? ', more than any other' : '';
 }
 
 export function welcomeSentence(name: string, { out, in: letIn }: PassportCounts): string {
@@ -151,24 +154,44 @@ export function welcomeSentence(name: string, { out, in: letIn }: PassportCounts
   return `A passport from ${name} opens ${out} doors, and ${admits}.`;
 }
 
-export function changeSentence(name: string, noVisa: number[]): string {
-  const [first, last] = [noVisa[0], noVisa.at(-1)!];
-  const Name = capitalised(name);
-  if (first === last) return `${Name} started and ended at ${last}.`;
-  return `${Name} went from ${first} to ${last}.`;
+/** The reader's line since 2018, and then the passports that gained and lost the most, unless one of them is the reader's. */
+export function yearsSentences(reader: Iso3, data: Dataset): [own: string, records: string] {
+  const ends = (iso3: Iso3) => {
+    const series = data.noVisaSeries(iso3);
+    return { first: series[0].value, last: series.at(-1)!.value, year: series[0].date.slice(0, 4) };
+  };
+  const change = (iso3: Iso3) => ends(iso3).last - ends(iso3).first;
+  const byChange = data.codes.toSorted((a, b) => change(b) - change(a));
+  const [climber, faller] = [byChange[0], byChange.at(-1)!];
+  const losers = inWords(data.codes.filter((iso3) => change(iso3) < 0).length);
+
+  const { first, last, year } = ends(reader);
+  const record = reader === climber ? ', the largest gain' : reader === faller ? `, the largest loss and one of only ${losers}` : '';
+  const own = first === last
+    ? `The orange line is ${READER}, which started and ended at ${plural(last, 'place')}.`
+    : `The orange line is ${READER}: from ${plural(first, 'place')} in ${year} to ${last} now${record}.`;
+  const told = (iso3: Iso3, words: string) => `${capitalised(nameInText(data.country(iso3)))} ${words} the most, from ${ends(iso3).first} to ${ends(iso3).last}`;
+  const records = [
+    reader === climber ? '' : `${told(climber, 'gained')}.`,
+    reader === faller ? '' : `${told(faller, 'lost')}, and is one of only ${losers} that lost any.`,
+  ];
+  return [own, records.filter(Boolean).join(' ')];
 }
+
+const inTheGroup = (id: string) => `the ${groupName(id).toLowerCase()}`;
 
 export function groupSentence(name: string, iso3: Iso3, data: Dataset): string {
   const group = data.groupOf(LATEST, iso3);
   const Name = capitalised(name);
   if (!group) return `${Name} has no two-way door without a visa, so it is in no group.`;
-  const start = `${Name} is in the group we call ${group.label}`;
-  return data.isBetweenGroups(LATEST, iso3)
-    ? `${start}, but in at least ${RUNS_ELSEWHERE} of ten runs of the method it landed elsewhere.`
-    : `${start}.`;
+  const others = group.members.filter((member) => member !== iso3);
+  const largest = largestOf(others, data).map((member) => nameInText(data.country(member)));
+  const company = new Intl.ListFormat('en-GB').format([...largest, `${others.length - largest.length} others`]);
+  const start = `${Name} is in ${inTheGroup(group.id)}, with ${company}.`;
+  return data.isBetweenGroups(LATEST, iso3) ? `${start} In at least ${RUNS_ELSEWHERE} of ten runs of the method it landed elsewhere.` : start;
 }
 
-/** Whether the countries around the reader's are in the same group. The regions are those of the United Nations. */
+/** Whether the countries around the reader's are in the same group, which it names, because the reader's own colour is orange. The regions are those of the United Nations. */
 export function neighbourSentence(name: string, iso3: Iso3, data: Dataset): string {
   const { subregion } = data.country(iso3);
   const others = data.countries.filter((country) => country.subregion === subregion && country.iso3 !== iso3);
@@ -180,10 +203,10 @@ export function neighbourSentence(name: string, iso3: Iso3, data: Dataset): stri
   if (!own) return `${capitalised(name)} is in no group, although ${count === others.length ? 'all' : `${inWords(count)} of the`} ${all} ${count === 1 ? 'is' : 'are'}.`;
   const groupless = others.filter((other) => !data.groupOf(LATEST, other.iso3)).length;
   const rest = groupless === 0 ? '' : `, and ${groupless === 1 ? 'one is' : `${inWords(groupless)} are`} in none`;
-  const group = `in the same group as ${name}`;
+  const group = `in ${inTheGroup(own.id)} with ${name}`;
   if (others.length === 1) return `The only other country in ${place} is ${count === 1 ? '' : 'not '}${group}.`;
   if (count === 0) return `None of the ${all} is ${group}${rest}.`;
-  if (count === others.length) return `All ${all} are ${group}.`;
+  if (count === others.length) return `${others.length === 2 ? `Both other countries in ${place}` : `All ${all}`} are ${group}.`;
   return `Of the ${all}, ${inWords(count)} ${count === 1 ? 'is' : 'are'} ${group}${rest}.`;
 }
 
@@ -193,24 +216,24 @@ const SUBREGIONS_WITH_ARTICLE = ['Caribbean'];
 export function doorsBetweenGroups(name: string, iso3: Iso3, data: Dataset): [headline: string, text: string] {
   const others = (wanted: Relation) => data.codes.filter((other) => data.relation(LATEST, iso3, other) === wanted);
   const twoWay = others('both');
-  const groups = data.communities(LATEST)!.groups.map(({ label, members }) => (
-    { label, count: members.filter((member) => twoWay.includes(member)).length }
+  const groups = data.communities(LATEST)!.groups.map(({ id, members }) => (
+    { id, count: members.filter((member) => twoWay.includes(member)).length }
   ));
   const largest = groups.reduce((best, group) => (group.count > best.count ? group : best));
   const withDoors = groups.filter(({ count }) => count > 0).length;
   const text = unreturnedDoors(name, iso3, others('in'), data);
 
-  if (withDoors === 0) return [`No group has a two-way door with ${name}`, text];
+  if (withDoors === 0) return ['No group shares a two-way door with you', text];
   if (largest.count > twoWay.length / 2) {
     const isAll = largest.count === twoWay.length;
     const share = !isAll ? 'Most' : twoWay.length === 2 ? 'Both' : `All ${inWords(twoWay.length)}`;
     const own = data.groupOf(LATEST, iso3);
-    const headline = `${share} two-way doors with ${name} lead to one group: ${largest.label}`;
-    if (!own || own.label === largest.label) return [headline, text];
-    return [headline, `Its own group is ${own.label}: groups follow the whole pattern of links, not one country’s count. ${text}`];
+    const headline = `${share} of your two-way doors lead to ${inTheGroup(largest.id)}`;
+    if (!own || own.id === largest.id) return [headline, text];
+    return [headline, `${capitalised(name)} itself is in ${inTheGroup(own.id)}: groups follow the whole pattern of links, not one country’s count. ${text}`];
   }
-  if (withDoors === 1) return [`Only one group has a two-way door with ${name}: ${largest.label}`, text];
-  return [`Two-way doors with ${name} are spread over ${inWords(withDoors)} groups`, text];
+  if (withDoors === 1) return [`Only ${inTheGroup(largest.id)} shares a two-way door with you`, text];
+  return [`Your two-way doors are spread over ${inWords(withDoors)} groups`, text];
 }
 
 /** What opens to two passports, or who is let in by two countries, apart from the two themselves. */
@@ -227,23 +250,12 @@ export function comparisonSentence(first: Iso3, second: Iso3, snapshot: string, 
     `${count('in')} to ${there} only and ${count('neither')} to neither.`;
 }
 
-interface Corrected {
-  baseDate: string;
-  inForceOnBaseDate: number;
-  checkedUntil: string;
-}
-
-/** How the rules of a date were collected, and what that date cannot show. */
-export function dateNote(snapshot: string, data: Dataset, facts: StoryFacts): string {
-  const { date, comparable, pandemic, correctedCorridors } = data.snapshot(snapshot);
-  if (correctedCorridors) {
-    const { baseDate, inForceOnBaseDate, checkedUntil } = facts.detail<Corrected>('corrected-corridors');
-    return `The rules were collected on ${inFull(baseDate)}. We then corrected ${correctedCorridors} of them from dated sources. ` +
-      `${inForceOnBaseDate} of those changes were already in force that day. We checked until ${inFull(checkedUntil)}.`;
-  }
+/** What a date cannot show, when there is anything. */
+export function dateNote(snapshot: string, data: Dataset): string {
+  const { date, comparable, pandemic } = data.snapshot(snapshot);
   if (pandemic) return `On ${inFull(date)} many borders were closed by the pandemic, which hides the usual rules.`;
   if (!comparable.opensDoor) return `The source of ${inFull(date)} filed e-visas together with visas on arrival, so open doors cannot be counted.`;
-  return `The rules were collected on ${inFull(date)}.`;
+  return '';
 }
 
 /** One-way doors into a country usually open for passports that open more doors, whatever group they are in. */

@@ -1,12 +1,11 @@
-# ABOUTME: Checks the findings about groups: how doors run inside and between them, labels and robustness.
+# ABOUTME: Checks the findings about groups: how doors run inside and between them, identity and robustness.
 # ABOUTME: Small hand-made matrices test the counting; the latest snapshot tests the claims.
 import pytest
 
-from pipeline import communities, countries, groups, snapshots
+from pipeline import communities, groups, snapshots
 
 LATEST = snapshots.load()[-1]
 MATRIX = LATEST["matrix"]
-TABLE = countries.load(sorted(MATRIX))
 
 
 @pytest.fixture(scope="module")
@@ -44,12 +43,12 @@ def test_door_shares_run_from_passport_group_to_destination_group():
     assert shares == [[100.0, 25.0], [0.0, 50.0]]
 
 
-def test_labels_name_the_regions_of_at_least_two_thirds_of_the_members(detected):
-    subregion = {c["iso3"]: c["subregion"] for c in TABLE}
-    covered = {key: regions for key, _, _, regions in communities.ANCHORS}
-    for group in detected["groups"]:
-        named = [m for m in group["members"] if subregion[m] in covered[group["id"]]]
-        assert len(named) / len(group["members"]) >= 2 / 3, group["label"]
+def test_every_group_is_known_by_the_country_that_anchors_it(detected):
+    members = {group["id"]: group["members"] for group in detected["groups"]}
+    assert "DEU" in members["west"]
+    assert "ZAF" in members["commonwealth"]
+    assert "RUS" in members["eurasia"]
+    assert "SEN" in members["west-africa"]
 
 
 def test_reading_order_lists_every_country_once_by_group_and_then_by_doors(detected):

@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Dataset } from '../../src/data/dataset.ts';
+import { groupName } from '../../src/data/facts.ts';
 import { LATEST } from '../../src/scene/scene.ts';
 import { communities, corrections, countries, findings, matrices, meta } from './real-data.ts';
 
@@ -62,6 +63,25 @@ describe('the story', () => {
     }
   });
 
+  it('can say which part of the world most of each group’s region is', () => {
+    const mostOf = (places: string[], id: string) => {
+      const grouped = data.countries.filter(({ region, subregion }) => places.includes(region) || places.includes(subregion));
+      return grouped.filter(({ iso3 }) => data.groupOf(LATEST, iso3)?.id === id).length / grouped.length;
+    };
+    expect(mostOf(['Europe'], 'west')).toBeGreaterThan(0.5);
+    expect(mostOf(['Eastern Africa', 'Southern Africa'], 'commonwealth')).toBeGreaterThan(0.5);
+    expect(mostOf(['Asia'], 'eurasia')).toBeGreaterThan(0.5);
+  });
+
+  it('calls the groups by the colours they have', () => {
+    const named = (id: string) => groupName(id).split(' ')[0].toLowerCase();
+    expect(story).toContain(`Israel is in the ${named('west')} group`);
+    expect(story).toMatch(new RegExp(`Singapore and Bangladesh are in the ${named('commonwealth')}\\s+one`));
+    expect(story).toContain(`Egypt is in the ${named('eurasia')} one`);
+    expect(story).toContain(`Japan is in the ${named('west')} group and China in the ${named('eurasia')} one`);
+    expect(story).toMatch(new RegExp(`Brazil and Peru\\s+are in the ${named('eurasia')} group, and most others in the ${named('west')} one`));
+  });
+
   it('can say that some regions are divided, and that the number of groups depends on the settings', () => {
     const idsIn = (subregion: string) => new Set(data.codes.filter((iso3) => data.country(iso3).subregion === subregion).map((iso3) => data.groupOf(LATEST, iso3)?.id));
     const divided = [...new Set(data.countries.map(({ subregion }) => subregion))].filter((subregion) => idsIn(subregion).size > 1);
@@ -107,5 +127,13 @@ describe('the story', () => {
   it('keeps to the words agreed for the page', () => {
     const copy = story.slice(story.indexOf('</script>'), story.indexOf('<style>'));
     expect(copy).not.toMatch(/—|corridor|modularity|snapshot|stronger|weaker|powerful/i);
+  });
+
+  it.each(['Story', 'Explorer', 'EndMatter', 'Opening'])('speaks for one person and gives no instructions in %s', (name) => {
+    const file = readFileSync(`src/components/${name}.svelte`, 'utf8');
+    const copy = file.slice(file.lastIndexOf('</script>'), file.indexOf('<style>')).replace(/<!--.*?-->/gs, '');
+    expect(copy).not.toMatch(/\b(we|our|ours|us)\b/i);
+    expect(copy).not.toMatch(/point at|\btap\b|\bpress (a|the|it)\b|\bclick (a|on|the|it)\b|\bhover over\b/i);
+    expect(copy).not.toMatch(/collected on|We checked until/i);
   });
 });

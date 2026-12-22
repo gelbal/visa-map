@@ -12,10 +12,12 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     value: Iso3 | null;
     label: string;
     placeholder?: string;
+    /** Whether the reader can go back to no country at all. */
+    canClear?: boolean;
     onpick: (iso3: Iso3 | null) => void;
   }
 
-  let { countries, value, label, placeholder = 'Type a country', onpick }: Props = $props();
+  let { countries, value, label, placeholder = 'Type a country', canClear = true, onpick }: Props = $props();
 
   const id = $props.id();
   /** The page arrives with its text before it can respond. Typing would be lost, so the field waits. */
@@ -32,7 +34,7 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
   const matches = $derived(isOpen ? searchPassports(countries, text === chosenName ? '' : text) : []);
   const active = $derived(matches[activeIndex]);
 
-  async function open() {
+  export async function open() {
     isOpen = true;
     if (text === '') activeIndex = -1;
     else if (text === chosenName) activeIndex = matches.findIndex(({ iso3 }) => iso3 === value);
@@ -99,7 +101,7 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
       onblur={close}
       {onkeydown}
     />
-    {#if value}
+    {#if value && canClear}
       <button type="button" aria-label={`Clear ${label}`} onclick={() => onpick(null)}>×</button>
     {:else}
       <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6L10.5 1.5" /></svg>

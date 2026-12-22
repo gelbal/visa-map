@@ -40,10 +40,10 @@ One string per passport, one character per destination, in `order`. Character co
 | `?` | unknown | No data. No snapshot has such a route at present | n/a |
 
 ## `communities.json`
-`{ method, snapshots: { "<id>": { modularity, stability, groups: [{ id, label, members: [iso3...], confidence: { iso3: 0..1 }, makeup: { region: count } }], ungrouped: [iso3...], order: [iso3...] } } }`
+`{ method, snapshots: { "<id>": { modularity, stability, groups: [{ id, members: [iso3...], confidence: { iso3: 0..1 }, makeup: { region: count } }], ungrouped: [iso3...], order: [iso3...] } } }`
 
 - Group `id` is stable across snapshots, so a colour can be tied to it: `west`, `commonwealth`, `eurasia`, `west-africa`, `gulf`, `south-asia`, `sudan-syria`. Not every group exists in every snapshot. Groups are listed largest first, and groups of equal size in the order given here.
-- `label` says where at least two thirds of the members are today, and never why the group exists. Earlier snapshots carry the same names so that a group can be followed, and there the two thirds may not hold. In `2023`, 30 of the 48 members of `commonwealth` are in the regions it is named after. Labels do not cover every member, so show the member list or `makeup` (members per UN region, largest first) next to them. Never show a group `id` on the page.
+- Groups have no names. The page calls each one by its colour (`communityNames` in `src/colour/palette.ts`) and shows its largest members, because no region describes all of them. `makeup` counts the members per UN region, largest first. Never show a group `id` on the page.
 - `order` lists all 199 countries for the matrix view: group by group, largest first, then by open doors, with the ungrouped countries last.
 - `modularity` is the score of the split, where 0 is no better than chance. `stability` says how much the runs agree, where 1 is identical.
 - `confidence` is the share of runs in which the country landed with most of its group. Below the finding `method-confidence-cutoff`, a country stands between groups. `method-runs` is the number of runs.

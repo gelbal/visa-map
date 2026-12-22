@@ -50,11 +50,17 @@ test('the notes say whose project this is and where the data comes from, without
   await expect(site.locator('main')).not.toContainText(/embassy|travel advice|refusals, flights|2014|the middle (passport|person)/);
 });
 
-test('every headline has the reader’s country above it, once, and no picture repeats it', async ({ site }) => {
+test('every page has the reader’s country in one of its sentences, once, and nowhere else', async ({ site }) => {
   await site.goto('?passport=AFG');
   for (const { id } of steps) {
-    await expect(site.locator(`#${id}`).getByRole('button', { name: 'Afghanistan, change passport' }), id).toHaveCount(1);
-    await expect(site.locator(`#${id} h2`), id).not.toContainText(/^(The )?Afghanistan/);
+    const section = site.locator(`#${id}`);
+    const country = section.getByRole('button', { name: 'Afghanistan, change country' });
+    await expect(country, id).toHaveCount(1);
+    await expect(section.locator('p').filter({ has: site.getByRole('button', { name: 'Afghanistan, change country' }) }), id).toHaveCount(1);
+    await expect(country, id).toHaveCSS('background-color', 'rgb(255, 132, 18)');
+    // Nothing stands above the headline, and no field stands beside the text.
+    expect(await section.evaluate((element) => element.firstElementChild!.tagName), id).toBe('H2');
+    await expect(section.getByRole('combobox'), id).toHaveCount(0);
   }
   await expect(site.locator('.stage').getByRole('button')).toHaveCount(0);
   await scrollToStep(site, 'your-queues');
@@ -68,41 +74,42 @@ test('the reader’s own country is the example in every scene that needs one', 
   await site.goto('?passport=NLD');
   await scrollToStep(site, 'two-passports');
   await expectScene(site, /what opens to the Netherlands and to Afghanistan/);
-  await expect(site.locator('#two-passports h2')).toHaveText(/^Trade your passport for one from Afghanistan, and \d+ doors close$/);
+  await expect(site.locator('#two-passports h2')).toHaveText(/^Trade your passport, and \d+ doors close$/);
+  await expect(site.locator('#two-passports')).toContainText(/A passport from the Netherlands opens \d+ doors\. In comparison, a passport from Afghanistan opens \d+/);
   await scrollToStep(site, 'two-doors');
   await expectScene(site, /whether doors are open both ways with the Netherlands/);
   await expect(site.locator('#two-doors')).toContainText('The Netherlands and the United States let each other’s citizens in.');
   await expect(site.locator('#two-doors')).not.toContainText('Türkiye');
 });
 
-test('the reader can compare with any other country, and the choice stays in the address', async ({ site }) => {
+test('the reader can compare with any other country in the sentence, and the choice stays in the address', async ({ site }) => {
   await site.goto('?passport=NLD#two-passports');
   await expectScene(site, /what opens to the Netherlands and to Afghanistan/);
-  const field = site.getByRole('combobox', { name: 'Compare with' });
+  await site.locator('#two-passports').getByRole('button', { name: 'Afghanistan, change country' }).click();
+  const field = site.getByRole('combobox', { name: 'In comparison, a passport from' });
+  await expect(field).toBeFocused();
   await field.fill('netherl');
-  await expect(site.locator('#two-passports').getByText('No passport matches')).toBeVisible();
+  await expect(site.getByText('No passport matches').filter({ visible: true })).toHaveCount(1);
   await expect(field).toHaveAttribute('aria-expanded', 'false');
   await field.fill('japan');
   await site.keyboard.press('Enter');
   await expectScene(site, /what opens to the Netherlands and to Japan/);
-  await expect(site.locator('#two-passports h2')).toContainText('one from Japan');
+  await expect(site.locator('#two-passports p').first()).toContainText('In comparison, a passport from Japan');
   await expect(site).toHaveURL(/\?passport=NLD&compare=JPN#two-passports$/);
 
   await scrollToStep(site, 'over-time');
   await site.reload();
   await scrollToStep(site, 'two-passports');
   await expectScene(site, /what opens to the Netherlands and to Japan/);
-  await site.getByRole('button', { name: 'Clear Compare with' }).click();
-  await expectScene(site, /what opens to the Netherlands and to Afghanistan/);
-  await expect(site).toHaveURL(/\?passport=NLD#two-passports$/);
 });
 
 test('an open list of countries never makes the page wider than the screen', async ({ site }) => {
   for (const [width, height] of [[390, 844], [360, 640], [568, 320]]) {
     await site.setViewportSize({ width, height });
+    await site.goto('about:blank');
     await site.goto('?passport=VCT#two-passports');
     await expect(figure(site)).toBeVisible();
-    await site.getByRole('combobox', { name: 'Compare with' }).click();
+    await site.locator('#two-passports').getByRole('button', { name: 'Afghanistan, change country' }).click();
     await expect(site.getByRole('option', { name: 'Albania', exact: true })).toBeVisible();
     expect(await site.evaluate(() => document.documentElement.scrollWidth), `${width} by ${height}`).toBe(width);
   }
@@ -142,6 +149,8 @@ test('small numbers of things are written as words', async ({ site }) => {
   await site.goto('?passport=TUR');
   const text = await site.locator('main h2, main section p, footer h2, footer h3, footer p').allInnerTexts();
   expect(text.filter((paragraph) => /\b[1-9] (places|groups|countries|parts|combinations)\b|only [1-9]\b/.test(paragraph))).toEqual([]);
+  // A number that ends a sentence before another number reads as a decimal.
+  expect(text.filter((paragraph) => /\d\.\s\d/.test(paragraph))).toEqual([]);
 });
 
 test('scrolling sets the scene, forwards, backwards and in jumps', async ({ site }) => {

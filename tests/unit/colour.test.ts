@@ -1,7 +1,7 @@
 // ABOUTME: Tests what colour a country gets in each scene, and that colours stay apart for everyone.
 // ABOUTME: Simulates the three kinds of colour blindness and measures distance in the OKLab colour space.
 import { describe, expect, it } from 'vitest';
-import { doorBands, palette } from '../../src/colour/palette.ts';
+import { communityNames, doorBands, palette } from '../../src/colour/palette.ts';
 import { legendFor } from '../../src/colour/legend.ts';
 import { paintCountries } from '../../src/colour/paint.ts';
 import { Dataset } from '../../src/data/dataset.ts';
@@ -36,6 +36,13 @@ describe('paintCountries', () => {
     expect(ringed('AFG')).toEqual(['AFG']);
     expect(ringed('TUR')).toEqual([]);
     expect(colourOf('AFG', { subject: 'AFG', colour: 'access' }).outlined).toBe(false);
+  });
+
+  it('gives the passport the reader compares with a colour of its own in that comparison', () => {
+    const compared = { colour: 'comparison', other: 'AFG' } as const;
+    expect(colourOf('AFG', compared)).toMatchObject({ fill: palette.compared, ringed: true });
+    expect(colourOf('TUR', compared)).toMatchObject({ fill: palette.selected, ringed: false });
+    expect(colourOf('AFG', { ...compared, colour: 'relation' }).fill).not.toBe(palette.compared);
   });
 
   it('uses green for doors open to the passport and grey for the rest, darker when the other side is let in', () => {
@@ -83,6 +90,12 @@ describe('legendFor', () => {
       ['Open to both', 'Open to the Netherlands only', 'Open to neither'],
     );
     expect(texts({ layout: 'matrix', colour: 'community' }, 'TUR')).toHaveLength(4);
+  });
+
+  it('calls each group by its colour', () => {
+    expect(texts({ layout: 'map', colour: 'community' }, 'TUR')).toEqual(
+      ['Blue group', 'Pink group', 'Purple group', 'Yellow group', 'In no group', 'Dashed: between groups'],
+    );
   });
 });
 
@@ -139,9 +152,29 @@ describe.each(Object.entries(vision))('with %s', (_, matrix) => {
     others.forEach((colour) => expectApart(palette.selected, colour, 0.08));
   });
 
+  it('keeps the compared passport apart from the answers around it', () => {
+    for (const colour of [palette.selected, ...Object.values(palette.relation)]) expectApart(palette.compared, colour, 0.06);
+  });
+
   it('keeps communities apart', () => {
     const colours = [...Object.values(palette.communities), palette.ungrouped];
     colours.forEach((a, i) => colours.slice(i + 1).forEach((b) => expectApart(a, b, 0.06)));
+  });
+});
+
+describe('the names of the groups', () => {
+  it('are the colours that a reader sees', () => {
+    const hueOf = (hex: string) => {
+      const [, a, b] = oklab(linearRgb(hex));
+      return (Math.atan2(b, a) * 180) / Math.PI;
+    };
+    const expected: Record<string, number> = { blue: -100, pink: -5, purple: -50, yellow: 105, 'light blue': -125, brown: 40, lilac: -70 };
+    expect(Object.keys(communityNames).toSorted()).toEqual(Object.keys(palette.communities).toSorted());
+    for (const [id, colour] of Object.entries(palette.communities)) {
+      const name = communityNames[id as keyof typeof communityNames];
+      const turn = Math.abs(((hueOf(colour) - expected[name] + 540) % 360) - 180);
+      expect(turn, `${name} for ${colour}, hue ${hueOf(colour)}`).toBeLessThan(25);
+    }
   });
 });
 

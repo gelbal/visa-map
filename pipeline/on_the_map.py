@@ -55,7 +55,7 @@ def exceptions(detected, subregion, elsewhere):
 def identities(partition):
     """{iso3: group id}, known by the anchor country in the group, or None in a group without one."""
     return {
-        iso3: next((key for key, anchor, *_ in communities.ANCHORS if anchor in members), None)
+        iso3: next((key for key, anchor in communities.ANCHORS if anchor in members), None)
         for members in partition
         for iso3 in members
     }

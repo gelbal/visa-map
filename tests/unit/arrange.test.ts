@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { doorBands, inkOn, palette } from '../../src/colour/palette.ts';
 import { legendFor } from '../../src/colour/legend.ts';
-import { factAbout, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
+import { factAbout, groupName, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
 import { Dataset } from '../../src/data/dataset.ts';
 import { projectWorld } from '../../src/geometry/world.ts';
 import { arrange, blendArrangements, legendHeight } from '../../src/layout/arrange.ts';
@@ -140,7 +140,7 @@ describe.each(boxes)('arrange at $width px', (box) => {
     for (const { id: snapshot } of meta.snapshots.filter(({ id }) => canShow(scene({ layout: 'matrix', colour: 'community' }), id, data))) {
       const { words, over, matrix } = arrange(scene({ layout: 'matrix', colour: 'community', snapshot }), data, world, box);
       const names = words.filter(({ kind }) => kind === 'name');
-      for (const { label } of data.communities(snapshot)!.groups) expect(names.map(({ text }) => text).join(' ')).toContain(label);
+      for (const { id } of data.communities(snapshot)!.groups) expect(names.map(({ text }) => text).join(' ')).toContain(groupName(id));
       names.map(rectOfWords).forEach((name, i, all) => {
         for (const other of all.slice(i + 1)) expect(overlap(inside(name), inside(other)), snapshot).toBe(false);
         expect(name.left, snapshot).toBeGreaterThanOrEqual(0);
@@ -423,7 +423,7 @@ describe('factAbout', () => {
     expect(factAbout('FRA', scene({ direction: 'in' }), data)).toBe(`lets in ${data.welcome('latest', 'FRA')} passports`);
     expect(factAbout('DEU', scene({ colour: 'access', subject: 'FRA' }), data)).toBe('Visa-free');
     expect(factAbout('FRA', scene({ colour: 'access', subject: 'FRA' }), data)).toBe('Own country');
-    expect(factAbout('FRA', scene({ colour: 'community' }), data)).toBe('Europe and the Americas');
+    expect(factAbout('FRA', scene({ colour: 'community' }), data)).toBe('Blue group');
     expect(factAbout('IND', scene({ layout: 'by-people' }), data)).toMatch(/^opens \d+ doors, 1\.\d+ billion people$/);
     expect(factAbout('XKX', scene({ layout: 'by-year', colour: 'plain' }), data)).toMatch(/^no visa needed for \d+ places, \d+ in 2018$/);
   });

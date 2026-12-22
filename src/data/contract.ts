@@ -60,7 +60,6 @@ export interface Matrices {
 export interface CommunityGroup {
   /** Stable across snapshots, so a colour can belong to it. */
   id: string;
-  label: string;
   members: Iso3[];
   /** Share of runs in which each member landed with most of its group. */
   confidence: Record<Iso3, number>;

@@ -3,17 +3,15 @@
 import { describe, expect, it } from 'vitest';
 import { nameInText } from '../../src/data/country-names.ts';
 import { Dataset } from '../../src/data/dataset.ts';
-import { comparisonLabel, relationLabel, relationSummary, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
+import { comparisonLabel, groupName, relationLabel, relationSummary, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
 import {
-  changeSentence, closedDoors, comparisonSentence, dateNote, doorsBetweenGroups, groupSentence, inWords, neighbourSentence,
-  rankSentence, refusal, relationSentences, welcomeSentence,
+  closedDoors, comparisonSentence, dateNote, doorsBetweenGroups, groupSentence, inWords, neighbourSentence,
+  rankSentence, refusal, relationSentences, welcomeSentence, yearsSentences,
 } from '../../src/data/sentences.ts';
-import { inFull, StoryFacts } from '../../src/data/story-facts.ts';
 import { sceneFor } from '../../src/scene/scene.ts';
-import { communities, corrections, countries, findings, matrices, meta, passports } from './real-data.ts';
+import { asRead, communities, countries, matrices, meta, passports } from './real-data.ts';
 
 const data = new Dataset({ meta, countries, matrices, communities });
-const facts = new StoryFacts({ findings, passports, corrections });
 const about = (iso3: string) => ({ name: nameInText(data.country(iso3)), counts: passports.passports[iso3] });
 const relations = (iso3: string) => relationSentences(about(iso3).name, about(iso3).counts).join(' ');
 
@@ -50,14 +48,14 @@ describe('every sentence about the reader', () => {
       rankSentence(name, iso3, passports),
       ...relationSentences(name, counts),
       welcomeSentence(name, counts),
-      changeSentence(name, counts.noVisa),
+      ...yearsSentences(iso3, data).map((sentence) => asRead(sentence, iso3)),
       groupSentence(name, iso3, data),
       neighbourSentence(name, iso3, data),
       ...doorsBetweenGroups(name, iso3, data),
     ];
     for (const sentence of text) {
       expect(sentence).toMatch(/^[A-Z0-9].*[.a-z)]$/);
-      expect(sentence).not.toMatch(/undefined|null|NaN|\b0 |\b1 (doors|passports|places|open|are|two-way doors)\b|—/);
+      expect(sentence).not.toMatch(/undefined|null|NaN|\b0 |[{}]|\d\. \d|\b(we|our|us)\b|\b1 (doors|passports|places|open|are|two-way doors)\b|—/);
     }
     for (const sentence of doorsBetweenGroups(name, iso3, data)) expect(sentence).not.toMatch(/\b[1-9]\b/);
   });
@@ -92,26 +90,33 @@ describe('the groups of the reader', () => {
     const { groups } = data.communities('latest')!;
     const own = data.groupOf('latest', iso3);
     const twoWay = everyPassport.filter((other) => data.relation('latest', iso3, other) === 'both');
-    const counts = groups.map(({ label, members }) => ({ label, count: members.filter((member) => twoWay.includes(member)).length }));
+    const counts = groups.map(({ id, members }) => ({ group: groupName(id).toLowerCase(), count: members.filter((member) => twoWay.includes(member)).length }));
     const some = counts.filter(({ count }) => count > 0);
     const [headline, text] = doorsBetweenGroups(name, iso3, data);
 
     const spread = headline.match(/ are spread over (\w+) groups$/);
     if (spread) expect(spread[1]).toBe(inWords(some.length));
     if (spread) expect(some.length).toBeGreaterThan(1);
-    if (headline.startsWith('Only one group ')) expect(some.map(({ label }) => label)).toEqual([headline.split(': ')[1]]);
-    if (headline.startsWith('No group ')) expect(some).toEqual([]);
-    const most = headline.match(/^(Most|Both|All \w+) two-way doors with .* lead to one group: (.*)$/);
+    const only = headline.match(/^Only the (\w+ group) shares a two-way door with you$/);
+    if (only) expect(some.map(({ group }) => group)).toEqual([only[1]]);
+    const none = headline === 'No group shares a two-way door with you';
+    if (none) expect(some).toEqual([]);
+    const most = headline.match(/^(Most|Both|All \w+) of your two-way doors lead to the (\w+ group)$/);
     if (most) {
-      const { count } = counts.find(({ label }) => label === most[2])!;
+      const { count } = counts.find(({ group }) => group === most[2])!;
       expect(count).toBeGreaterThan(twoWay.length / 2);
       expect(most[1] === 'Most').toBe(count < twoWay.length);
-      expect(text.includes('groups follow the whole pattern of links')).toBe(own !== undefined && own.label !== most[2]);
+      expect(text.includes('groups follow the whole pattern of links')).toBe(own !== undefined && groupName(own.id).toLowerCase() !== most[2]);
     }
-    expect([spread, most, headline.match(/^(Only one|No) group has a two-way door with /)].filter(Boolean)).toHaveLength(1);
+    expect([spread, most, only, none].filter(Boolean), headline).toHaveLength(1);
 
-    if (own) expect(groupSentence(name, iso3, data)).toContain(own.label);
-    else {
+    if (own) {
+      const [start, first, second, third, rest] = groupSentence(name, iso3, data).match(/^.* is in the \w+ group, with (.*), (.*), (.*) and (\d+) others\./)!;
+      expect(start).toContain(`is in the ${groupName(own.id).toLowerCase()}, with`);
+      const byPeople = own.members.filter((member) => member !== iso3).toSorted((a, b) => data.country(b).population - data.country(a).population);
+      expect([first, second, third]).toEqual(byPeople.slice(0, 3).map((member) => nameInText(data.country(member))));
+      expect(Number(rest)).toBe(byPeople.length - 3);
+    } else {
       expect(everyPassport.filter((other) => linked(iso3, other))).toEqual([]);
       expect(groupSentence(name, iso3, data)).toMatch(/ has no two-way door without a visa, so it is in no group\.$/);
     }
@@ -127,22 +132,23 @@ describe('the neighbours of the reader', () => {
     const own = data.groupOf('latest', iso3);
     const alike = others.filter((other) => (own ? own.members.includes(other) : data.groupOf('latest', other)));
     const sentence = neighbourSentence(name, iso3, data);
-    expect(sentence).toContain(own ? 'the same group' : 'is in no group');
+    expect(sentence).toContain(own ? `in the ${groupName(own.id).toLowerCase()}` : 'is in no group');
     const total = others.length;
     const count = alike.length;
     const groupless = others.filter((other) => !data.groupOf('latest', other)).length;
     expect(/ and (one is|\w+ are) in none\.$/.test(sentence), sentence).toBe(own !== undefined && total > 1 && groupless > 0);
     if (total === 1) expect(sentence).toMatch(count === 1 ? / is in / : / is not in /);
     else if (count === 0) expect(sentence).toContain(`None of the ${inWords(total)} other countries in`);
+    else if (count === total && total === 2 && own) expect(sentence).toMatch(/^Both other countries in .* are in the \w+ group with /);
     else if (count === total) expect(sentence).toMatch(new RegExp(`all ${inWords(total)} other countries in`, 'i'));
     else expect(sentence).toMatch(new RegExp(`of the ${inWords(total)} other countries in .*${inWords(count)}|${inWords(count)} of the ${inWords(total)} other countries in`, 'i'));
     expect(sentence).toMatch(/^[A-Z].*\.$/);
   });
 
   it('are described in plain words', () => {
-    expect(neighbourSentence('Türkiye', 'TUR', data)).toMatch(/^Of the \d+ other countries in Western Asia, \d+ are in the same group as Türkiye,? and .* in none\.$/);
+    expect(neighbourSentence('Türkiye', 'TUR', data)).toMatch(/^Of the \d+ other countries in Western Asia, \d+ are in the purple group with Türkiye, and .* in none\.$/);
     expect(neighbourSentence('Afghanistan', 'AFG', data)).toMatch(/^Afghanistan is in no group, although .* other countries in Southern Asia are\.$/);
-    expect(neighbourSentence('Canada', 'CAN', data)).toBe('The only other country in Northern America is in the same group as Canada.');
+    expect(neighbourSentence('Canada', 'CAN', data)).toBe('The only other country in Northern America is in the blue group with Canada.');
   });
 });
 
@@ -160,7 +166,8 @@ describe('names that need an article', () => {
     const other = iso3 === 'USA' ? 'PHL' : 'USA';
     const comparing = sceneFor('TUR', { subject: iso3, other, colour: 'comparison' });
     const sentences = [
-      ...relationSentences(name, counts), welcomeSentence(name, counts), changeSentence(name, counts.noVisa), rankSentence(name, iso3, passports),
+      ...relationSentences(name, counts), welcomeSentence(name, counts), rankSentence(name, iso3, passports),
+      ...yearsSentences(iso3, data).map((sentence) => asRead(sentence, iso3)),
       groupSentence(name, iso3, data), ...doorsBetweenGroups(name, iso3, data), comparisonSentence(iso3, other, 'latest', data),
       ruleInWords(iso3, other, 'latest', data), ruleInWords(other, iso3, 'latest', data), ruleInWords(iso3, iso3, 'latest', data),
       ruleInWords(iso3, other, '2018', data), ruleInWords(other, iso3, '2019', data),
@@ -199,20 +206,39 @@ describe('comparisonSentence', () => {
   });
 });
 
+describe('the years since 2018', () => {
+  const change = (iso3: string) => {
+    const { noVisa } = passports.passports[iso3];
+    return noVisa.at(-1)! - noVisa[0];
+  };
+  const largest = Math.max(...everyPassport.map(change));
+  const smallest = Math.min(...everyPassport.map(change));
+
+  it.each(everyPassport)('start with the line of %s, and name each record once', (iso3) => {
+    const [own, records] = yearsSentences(iso3, data).map((sentence) => asRead(sentence, iso3));
+    const { noVisa } = passports.passports[iso3];
+    expect(own).toContain(`The orange line is ${nameInText(data.country(iso3))}`);
+    expect(own).toContain(`${noVisa.at(-1)}`);
+    expect(own.includes('the largest gain')).toBe(change(iso3) === largest);
+    expect(own.includes('the largest loss')).toBe(change(iso3) === smallest);
+    expect(records.includes(' gained the most')).toBe(change(iso3) !== largest);
+    expect(records.includes(' lost the most')).toBe(change(iso3) !== smallest);
+    const losers = everyPassport.filter((code) => change(code) < 0).length;
+    expect(`${own} ${records}`).toContain(`one of only ${inWords(losers)}`);
+  });
+});
+
 describe('dateNote', () => {
-  it('says how the newest rules were collected and corrected', () => {
-    const collected = meta.snapshots.findLast((snapshot) => !snapshot.correctedCorridors)!;
-    const corrected = corrections.reduce((sum, { passports }) => sum + passports.length, 0);
-    const inForce = corrections.filter(({ effective }) => effective <= collected.date).reduce((sum, { passports }) => sum + passports.length, 0);
-    expect(dateNote('latest', data, facts)).toBe(
-      `The rules were collected on ${inFull(collected.date)}. We then corrected ${corrected} of them from dated sources. ` +
-        `${inForce} of those changes were already in force that day. We checked until ${inFull(data.snapshot('latest').date)}.`,
-    );
+  it('speaks up only when a date cannot answer the usual question', () => {
+    expect(dateNote('latest', data)).toBe('');
+    expect(dateNote('2025', data)).toBe('');
+    expect(dateNote('2021', data)).toMatch(/^On .* 2021 many borders were closed by the pandemic, which hides the usual rules\.$/);
+    expect(dateNote('2018', data)).toMatch(/e-visas together with visas on arrival/);
   });
 
   it.each(meta.snapshots.map(({ id }) => id))('uses no insider words for %s', (id) => {
-    expect(dateNote(id, data, facts)).toMatch(/^[A-Z].*\.$/);
-    expect(dateNote(id, data, facts)).not.toMatch(/corridor|snapshot|json|undefined/);
+    expect(dateNote(id, data)).toMatch(/^([A-Z].*\.)?$/);
+    expect(dateNote(id, data)).not.toMatch(/corridor|snapshot|json|undefined|\bwe\b/i);
   });
 });
 

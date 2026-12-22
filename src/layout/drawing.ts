@@ -22,6 +22,8 @@ export interface Words {
   text: string;
   /** Written after the text in a lighter weight. */
   count?: number;
+  /** Drawn as a small square before the text. */
+  swatch?: string;
   x: number;
   /** Baseline. */
   y: number;

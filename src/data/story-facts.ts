@@ -66,3 +66,5 @@ export class StoryFacts {
 const dates = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export const inFull = (isoDate: string) => dates.format(Date.parse(isoDate));
+
+export const monthOf = (isoDate: string) => inFull(isoDate).replace(/^\d+ /, '');

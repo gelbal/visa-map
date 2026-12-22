@@ -6,11 +6,13 @@ ABOUTME: Positions come ready from the layout; this only decides how each kind o
 
 <script lang="ts">
   import type { Words } from '../layout/drawing.ts';
+  import { SWATCH_SHARE } from '../layout/groups.ts';
 
   let { words }: { words: Words[] } = $props();
 </script>
 
-{#each words as { kind, text, count, x, y, size, anchor } (`${text} ${x} ${y}`)}
+{#each words as { kind, text, count, swatch, x, y, size, anchor } (`${text} ${x} ${y}`)}
+  {#if swatch}<rect x={x - size * SWATCH_SHARE} y={y - size * 0.72} width={size * 0.75} height={size * 0.75} fill={swatch} />{/if}
   <text class={kind} {x} {y} font-size={size} text-anchor={anchor}>
     {count === undefined ? text : `${text} `}<tspan>{count}</tspan>
   </text>

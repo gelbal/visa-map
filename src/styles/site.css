@@ -26,6 +26,9 @@
   --band: #eef1ec;
   /* The reader's passport, and nothing else. The same orange as in src/colour/palette.ts. */
   --selected: #ff8412;
+  /* The passport the reader compares theirs with. */
+  --compared: #ffd9b0;
+  --on-selected: #12241a;
   color: var(--ink);
   background: var(--paper);
   font-family: 'Overpass', system-ui, sans-serif;

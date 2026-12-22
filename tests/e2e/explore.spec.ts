@@ -8,6 +8,7 @@ import { steps } from '../../src/scene/steps.ts';
 import { expect, expectScene, figure, scrollToStep, settledPlace, test } from './site.ts';
 
 const picker = { name: 'I hold a passport from' } as const;
+const pickerInText = { name: 'A passport from', exact: true } as const;
 
 /** On a phone the controls wait in a sheet. On a desktop they are always there. */
 async function openControls(site: Page) {
@@ -26,32 +27,32 @@ test('a picked passport stays with the reader through the story', async ({ site 
   await expect(site.locator('#your-queues')).toContainText(/Côte d.Ivoire/);
 });
 
-test('the passport can be changed above any headline', async ({ site }) => {
+test('the passport can be changed in the text of any page', async ({ site }) => {
   await site.goto('?passport=TUR#your-queues');
   await expectScene(site, /passport from Türkiye/);
-  const mark = site.locator('#your-queues').getByRole('button', { name: 'Türkiye, change passport' });
-  await mark.click();
-  const field = site.locator('#your-queues').getByRole('combobox', picker);
-  await expect(field).toBeFocused();
+  await site.locator('#your-queues').getByRole('button', { name: 'Türkiye, change country' }).click();
+  await expect(site.getByRole('combobox', pickerInText)).toBeFocused();
   await site.keyboard.type('ken');
-  const [first, page] = [(await site.locator('#your-queues').getByRole('option', { name: 'Kenya' }).boundingBox())!, site.viewportSize()!];
+  const [first, page] = [(await site.getByRole('option', { name: 'Kenya', exact: true }).boundingBox())!, site.viewportSize()!];
   expect(first.y).toBeGreaterThan(0);
   expect(first.y + first.height).toBeLessThan(page.height);
   await site.keyboard.press('Enter');
   await expectScene(site, /passport from Kenya/);
   await expect(site).toHaveURL(/\?passport=KEN#your-queues$/);
-  await expect(site.locator('#your-queues').getByRole('button', { name: 'Kenya, change passport' })).toBeVisible();
+  const kenya = site.locator('#your-queues').getByRole('button', { name: 'Kenya, change country' });
+  await expect(kenya).toBeFocused();
+  await expect(kenya).toBeInViewport();
 });
 
-test('the list of passports fits on the screen wherever the headline stands', async ({ site }) => {
+test('the list of passports fits on the screen wherever the sentence stands', async ({ site }) => {
   await site.goto('?passport=TUR#your-queues');
   await expectScene(site, /passport from Türkiye/);
-  const mark = site.locator('#your-queues').getByRole('button', { name: 'Türkiye, change passport' });
+  const mark = site.locator('#your-queues').getByRole('button', { name: 'Türkiye, change country' });
   const { height } = site.viewportSize()!;
   await mark.evaluate((button, edge) => scrollBy({ top: button.getBoundingClientRect().bottom - edge, behavior: 'instant' }), height - 8);
   await mark.click();
-  const list = site.locator('#your-queues').getByRole('listbox');
-  await expect(site.locator('#your-queues').getByRole('combobox', picker)).toBeFocused();
+  const list = site.getByRole('listbox', pickerInText);
+  await expect(site.getByRole('combobox', pickerInText)).toBeFocused();
   await site.keyboard.type('a');
   await expect(list).toBeVisible();
   const { y, height: size } = (await list.boundingBox())!;
@@ -127,27 +128,50 @@ test('Back and Forward move between the story and the pictures the reader built'
   await expect(site.getByRole('link', { name: 'Back to the story' })).toHaveAttribute('href', '#every-rule');
   await site.goBack();
   await expect(site).toHaveURL(/#every-rule$/);
+  await expectScene(site, /^Every passport against every destination/);
   await site.goForward();
+  await expect(site).toHaveURL(/#explore$/);
   await site.reload();
   await expect(site.getByRole('link', { name: 'Back to the story' })).toHaveAttribute('href', '#every-rule');
 });
 
 test('two passports can be compared, and any pair is told in words', async ({ site }) => {
   await site.goto('?passport=TUR#explore');
-  await openControls(site);
-  await site.getByRole('combobox', { name: 'together with' }).fill('germany');
+  const words = site.locator('#explore');
+  await expect(words).toContainText('Look at Türkiye together with any country.');
+  await words.getByRole('button', { name: 'any country' }).click();
+  await expect(site.getByRole('combobox', { name: 'together with' })).toBeFocused();
+  await site.keyboard.type('germany');
   await site.keyboard.press('Enter');
+  await expect(words).toContainText('Look at Türkiye together with Germany.');
+  await expect(words).toContainText('With a passport from Türkiye, Germany needs a visa before travel.');
+  await expect(words).toContainText(/With a passport from Germany, Türkiye needs no visa/);
+  await expect(words).toContainText(/Of the \d+ other places, \d+ open to both, .* to neither\./);
+  await openControls(site);
   const controls = site.getByRole('group', { name: 'Controls' });
-  await expect(controls).toContainText('With a passport from Türkiye, Germany needs a visa before travel.');
-  await expect(controls).toContainText(/With a passport from Germany, Türkiye needs no visa/);
-  await expect(controls).toContainText(/Of the \d+ other places, \d+ open to both, .* to neither\./);
   await controls.getByRole('radio', { name: 'Two passports' }).check();
   await controls.getByRole('radio', { name: 'Lanes' }).check();
   await expectScene(site, /^Countries sorted by what opens to Türkiye and to Germany/);
   await expect(site).toHaveURL(/with=DEU/);
   await controls.getByRole('radio', { name: 'As a destination' }).check();
   await expectScene(site, /^Countries sorted by which passports Türkiye and Germany let in/);
-  await expect(controls).toContainText(/Of the \d+ other passports, \d+ are let in by both,/);
+  await expect(words).toContainText(/Of the \d+ other passports, \d+ are let in by both,/);
+});
+
+test('the sentence in the explorer follows the reader’s passport, a swap and an empty second place', async ({ site }) => {
+  await site.goto('?passport=TUR&layout=tiles&colour=relation&with=DEU#explore');
+  const words = site.locator('#explore');
+  await words.getByRole('button', { name: 'Swap the two' }).click();
+  await expect(words).toContainText('Look at Germany together with Türkiye.');
+  await expect(words.getByRole('button', { name: 'Türkiye, change country' })).toHaveCSS('background-color', 'rgb(255, 132, 18)');
+  await words.getByRole('button', { name: 'Türkiye, change country' }).click();
+  await site.keyboard.type('kenya');
+  await site.keyboard.press('Enter');
+  await expect(words).toContainText('Look at Germany together with Kenya.');
+  await expect(site).toHaveURL(/passport=KEN/);
+  await words.getByRole('button', { name: 'Kenya, change country' }).click();
+  await site.getByRole('button', { name: 'Clear together with' }).click();
+  await expect(words).toContainText('Look at Germany together with any country.');
 });
 
 test('pressing a country in the explorer pairs it, and pressing it again lets go', async ({ site }) => {
@@ -197,6 +221,7 @@ test('the story can start again from the explorer and from the end, with the sam
 
 test('every starting point opens a picture about the reader’s passport', async ({ site }) => {
   await site.goto('?passport=KEN#explore');
+  await expect(figure(site)).toBeVisible();
   for (const [label, title, address] of [
     ['The Middle East', /^The world by which countries open/, /focus=middle-east/],
     ['Small states', /^One tile per country/, /spotlight=/],

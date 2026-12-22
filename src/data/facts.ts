@@ -1,5 +1,6 @@
 // ABOUTME: Says in words what a country's place and colour mean in a scene.
 // ABOUTME: The tooltip, the screen-reader labels, and the group headings all use these words.
+import { communityNames } from '../colour/palette.ts';
 import type { Scene } from '../scene/scene.ts';
 import type { Iso3 } from './contract.ts';
 import { capitalised, nameInText } from './country-names.ts';
@@ -49,7 +50,17 @@ export function factAbout(iso3: Iso3, scene: Scene, data: Dataset): string {
 }
 
 function groupIn(snapshot: string, iso3: Iso3, data: Dataset): string {
-  return data.communities(snapshot) ? (data.groupOf(snapshot, iso3)?.label ?? NO_GROUP) : NO_GROUPS_KNOWN;
+  if (!data.communities(snapshot)) return NO_GROUPS_KNOWN;
+  const group = data.groupOf(snapshot, iso3);
+  return group ? groupName(group.id) : NO_GROUP;
+}
+
+export const groupName = (id: string) => capitalised(`${(communityNames as Record<string, string>)[id]} group`);
+
+/** The three members with the most people, which tell a reader more about a group than any name for it. */
+export function largestOf(members: readonly Iso3[], data: Dataset): Iso3[] {
+  const people = (iso3: Iso3) => data.country(iso3).population;
+  return members.toSorted((a, b) => people(b) - people(a)).slice(0, 3);
 }
 
 /** Speaks to the reader about their own passport, and names any other. */

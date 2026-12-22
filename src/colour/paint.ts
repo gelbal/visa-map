@@ -25,7 +25,8 @@ export function paintCountries(scene: Scene, data: Dataset): Paint[] {
   return data.codes.map((iso3) => {
     const isReader = iso3 === reader;
     const isSubject = iso3 === subject || iso3 === other;
-    const fill = isReader ? palette.selected : (colourOf(iso3) ?? palette.unknown);
+    const isCompared = colour === 'comparison' && isSubject;
+    const fill = isReader ? palette.selected : isCompared ? palette.compared : (colourOf(iso3) ?? palette.unknown);
     return {
       fill,
       hatched: !isReader && colour === 'access' && isOnline(data.rule(direction, snapshot, subject, iso3)),

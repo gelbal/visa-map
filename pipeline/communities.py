@@ -17,29 +17,15 @@ LEAST_CONFIDENCE = 0.7
 
 # A group keeps its identity across the years through the anchor country it contains. The first
 # anchor found wins, so a small bloc that joins a larger one takes the larger one's identity.
-# A label names the UN subregions where at least two thirds of the members are today. It never names
-# a reason for the group, and it is shown next to the list of members.
-EUROPE = {"Northern Europe", "Southern Europe", "Western Europe", "Eastern Europe"}
-AMERICAS = {"Northern America", "Central America", "South America", "Caribbean"}
-ASIA = {"Western Asia", "Central Asia", "Southern Asia", "South-Eastern Asia", "Eastern Asia"}
+# The page calls each group by its colour, because no region or reason describes all of its members.
 ANCHORS = [
-    ("west", "DEU", "Europe and the Americas", EUROPE | AMERICAS),
-    (
-        "commonwealth",
-        "ZAF",
-        "Eastern and southern Africa and the Caribbean",
-        {"Eastern Africa", "Southern Africa", "Caribbean"},
-    ),
-    ("eurasia", "RUS", "Asia and Russia", ASIA | {"Eastern Europe"}),
-    (
-        "west-africa",
-        "SEN",
-        "West and Central Africa and the Maghreb",
-        {"Western Africa", "Middle Africa", "Northern Africa"},
-    ),
-    ("gulf", "SAU", "Gulf states", {"Western Asia"}),
-    ("south-asia", "IND", "India, Nepal and Bhutan", {"Southern Asia"}),
-    ("sudan-syria", "SYR", "Sudan and Syria", {"Northern Africa", "Western Asia"}),
+    ("west", "DEU"),
+    ("commonwealth", "ZAF"),
+    ("eurasia", "RUS"),
+    ("west-africa", "SEN"),
+    ("gulf", "SAU"),
+    ("south-asia", "IND"),
+    ("sudan-syria", "SYR"),
 ]
 
 METHOD = (
@@ -96,12 +82,12 @@ def confidence(group, runs):
 
 
 def identify(group):
-    return next((key, label) for key, anchor, label, _ in ANCHORS if anchor in group)
+    return next(key for key, anchor in ANCHORS if anchor in group)
 
 
 def largest_first(groups):
     """Groups of equal size keep the order of ANCHORS, so a tie does not make two groups swap places between years."""
-    keys = [key for key, *_ in ANCHORS]
+    keys = [key for key, _ in ANCHORS]
     return sorted(groups, key=lambda g: (-len(g["members"]), keys.index(g["id"])))
 
 
@@ -110,10 +96,9 @@ def detect(matrix):
     connected = without_isolates(graph)
     runs = partitions(connected)
     quality, best = best_of(connected, runs)
-    groups = []
-    for group in best:
-        key, label = identify(group)
-        groups.append({"id": key, "label": label, "members": sorted(group), "confidence": confidence(group, runs)})
+    groups = [
+        {"id": identify(group), "members": sorted(group), "confidence": confidence(group, runs)} for group in best
+    ]
     return {
         "modularity": round(quality, 3),
         "stability": round(sum(adjusted_rand_index(best, run) for run in runs) / len(runs), 2),

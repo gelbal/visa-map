@@ -49,7 +49,7 @@ ABOUTME: Scrolling moves the store to a step; the URL always describes what is o
     </div>
     <div class="story">
       <Story {site} {store} />
-      <Explorer {site} {store} />
+      <Explorer {store} />
     </div>
   </main>
 </div>

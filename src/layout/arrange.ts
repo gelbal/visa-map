@@ -2,13 +2,15 @@
 // ABOUTME: The only module that knows which layout belongs to which scene.
 import type { Iso3 } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
-import { comparisonLabel, NO_GROUP, NO_GROUPS_KNOWN, relationLabel, relationSummary } from '../data/facts.ts';
+import { comparisonLabel, groupName, largestOf, NO_GROUP, NO_GROUPS_KNOWN, relationLabel, relationSummary } from '../data/facts.ts';
 import type { Camera, WorldMap } from '../geometry/world.ts';
 import { isLit, type Scene } from '../scene/scene.ts';
 import { hasLegend, legendFor, type LegendContent } from '../colour/legend.ts';
+import { communityColour } from '../colour/paint.ts';
+import { palette } from '../colour/palette.ts';
 import { mostImportant, pictureBalance, pictureBars, pictureYears, textSizes, type Picture } from './chart-pictures.ts';
 import { drawNames, frame, pin, rectOf, segment, type Stroke, type Words } from './drawing.ts';
-import { DETAIL_SIZE, packGroups, type Group } from './groups.ts';
+import { DETAIL_SIZE, packGroups, SWATCH_SHARE, type Group } from './groups.ts';
 import { LINE_HEIGHT, overlap, placeLabels, textWidth, wrapText, type Rect } from './labels.ts';
 import { layMap } from './map.ts';
 import { layMatrix, type MatrixPlan } from './matrix.ts';
@@ -191,8 +193,8 @@ function pictureGroups(scene: Scene, data: Dataset, box: Box): Picture {
   const { places, labels, labelSize } = packGroups(groupsOf(scene, data), box);
   const placements = data.codes.map((iso3) => places.get(iso3) ?? ABSENT);
   const detailSize = labelSize * DETAIL_SIZE;
-  const words = labels.flatMap(({ text, count, x, y, detail }): Words[] => [
-    { kind: 'group', text, count, x, y, size: labelSize },
+  const words = labels.flatMap(({ text, colour, count, x, y, detail }): Words[] => [
+    { kind: 'group', text, count, swatch: colour, x: colour ? x + labelSize * SWATCH_SHARE : x, y, size: labelSize },
     ...detail.map((line, i): Words => ({ kind: 'detail', text: line, x, y: y + labelSize * 1.15 * (i + 1), size: detailSize })),
   ]);
 
@@ -212,7 +214,7 @@ function pictureMatrix(scene: Scene, data: Dataset, box: Box): Picture & { matri
   const ends = blocks.map(({ first, count }) => ({ start: starts[first], end: starts[first + count - 1] + cell }));
   const middles = ends.map(({ start, end }) => (start + end) / 2);
 
-  const names = [...found.groups.map(({ label }) => label), NO_GROUP];
+  const names = [...found.groups.map(({ id }) => groupName(id)), NO_GROUP];
   const [largest, labelGap] = isNarrow(box) ? [11, 20] : [15, 22];
   // A phone has room for the names, but not for the number of members too.
   const wrapNames = (size: number) =>
@@ -290,10 +292,14 @@ function groupsOf(scene: Scene, data: Dataset): Group[] {
     case 'by-community': {
       const found = data.communities(snapshot);
       if (!found) return [{ text: NO_GROUPS_KNOWN, members: data.codes }];
-      const groups = [...found.groups.map(({ label, members }) => ({ text: label, members })), { text: NO_GROUP, members: found.ungrouped }];
+      const isColoured = colour === 'community';
+      const groups = [
+        ...found.groups.map(({ id, members }) => ({ text: groupName(id), members, colour: isColoured ? undefined : communityColour(id) })),
+        { text: NO_GROUP, members: found.ungrouped, colour: isColoured ? undefined : palette.ungrouped },
+      ];
       if (colour === 'relation') return groups.map((group) => sortByRelation(group, scene, data));
       if (spotlight.length > 0) return groups.map((group) => spotlightFirst(group, spotlight, data));
-      return groups;
+      return isColoured ? groups.map((group) => ({ ...group, detail: largestMembers(group.members, data) })) : groups;
     }
     default: {
       const byRegion = Map.groupBy(data.countries, (country) => country.region);
@@ -303,14 +309,20 @@ function groupsOf(scene: Scene, data: Dataset): Group[] {
 }
 
 /** Members in the same relation stand together, so their number can be seen and not only read. */
-function sortByRelation({ text, members }: Group, scene: Scene, data: Dataset): Group {
+function sortByRelation({ members, ...group }: Group, scene: Scene, data: Dataset): Group {
   const order = [undefined, 'both', 'out', 'in', 'neither', 'unknown'];
   const rank = (iso3: Iso3) => order.indexOf(data.relation(scene.snapshot, scene.subject, iso3));
-  return { text, members: members.toSorted((a, b) => rank(a) - rank(b)), detail: relationSummary(members, scene, data) };
+  return { ...group, members: members.toSorted((a, b) => rank(a) - rank(b)), detail: relationSummary(members, scene, data) };
 }
 
-function spotlightFirst({ text, members }: Group, spotlight: readonly Iso3[], data: Dataset): Group {
+/** Tiles carry codes and a colour is no description, so the largest members say who is in a group. */
+function largestMembers(members: readonly Iso3[], data: Dataset): string {
+  const largest = largestOf(members, data).map((iso3) => data.country(iso3).name);
+  return new Intl.ListFormat('en-GB').format([...largest, `${members.length - largest.length} more`]);
+}
+
+function spotlightFirst({ members, ...group }: Group, spotlight: readonly Iso3[], data: Dataset): Group {
   const lit = members.filter((iso3) => spotlight.includes(iso3));
   const rest = members.filter((iso3) => !spotlight.includes(iso3));
-  return { text, members: [...lit, ...rest], detail: lit.map((iso3) => data.country(iso3).name).join(', ') };
+  return { ...group, members: [...lit, ...rest], detail: lit.map((iso3) => data.country(iso3).name).join(', ') };
 }

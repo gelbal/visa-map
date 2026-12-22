@@ -3,16 +3,22 @@
 import { describe, expect, it } from 'vitest';
 import { nameInText } from '../../src/data/country-names.ts';
 import { Dataset } from '../../src/data/dataset.ts';
-import { exampleSentences, inWords, tradeWords } from '../../src/data/sentences.ts';
+import * as sentences from '../../src/data/sentences.ts';
 import { defaultOther, doorExamples } from '../../src/scene/examples.ts';
 import { MOST_LISTED, SMALL_PLACE } from '../../src/scene/names.ts';
 import { LATEST } from '../../src/scene/scene.ts';
 import { steps } from '../../src/scene/steps.ts';
 import { settle } from '../../src/scene/support.ts';
-import { communities, countries, findings, matrices, meta } from './real-data.ts';
+import { asRead, communities, countries, findings, matrices, meta } from './real-data.ts';
 
 const data = new Dataset({ meta, countries, matrices, communities });
 const everyPassport = data.codes;
+const { inWords } = sentences;
+const exampleSentences = (iso3: string) => sentences.exampleSentences(iso3, data).map((sentence) => asRead(sentence, iso3));
+const tradeWords = (reader: string, other: string) => {
+  const { headline, text } = sentences.tradeWords(reader, other, data);
+  return { headline, text: text.map((paragraph) => asRead(paragraph, reader, other)) };
+};
 const sceneAt = (id: string, reader: string) => steps.find((step) => step.id === id)!.scene(reader, data);
 const named = (iso3: string) => nameInText(data.country(iso3));
 const keptDoors = (from: string, to: string) => data.comparison(LATEST, from, to, 'out').find(({ relation }) => relation === 'both')!.members;
@@ -54,26 +60,28 @@ describe('the example doors', () => {
   });
 
   it.each(everyPassport)('read well for %s', (iso3) => {
-    const sentences = exampleSentences(iso3, data);
-    for (const sentence of sentences) {
+    const examples = exampleSentences(iso3);
+    for (const sentence of examples) {
       expect(sentence).toMatch(/^[A-ZÅ].*\.$/);
       expect(sentence).not.toMatch(/undefined|null|NaN|—/);
     }
-    for (const example of doorExamples(iso3, data)) expect(sentences.join(' ')).toContain(named(example.iso3).replace(/^the /, ''));
+    for (const example of doorExamples(iso3, data)) expect(examples.join(' ')).toContain(named(example.iso3).replace(/^the /, ''));
+    // The first sentence is where the reader can change the country.
+    expect(sentences.exampleSentences(iso3, data).map((sentence) => sentence.includes('{reader}'))).toEqual(examples.map((_, i) => i === 0));
   });
 
   it('describe a refusal as the rule it is, which can have exceptions', () => {
-    const words = data.codes.flatMap((iso3) => exampleSentences(iso3, data)).join(' ');
+    const words = data.codes.flatMap(exampleSentences).join(' ');
     expect(words).toContain('are generally refused entry to');
     expect(words).not.toMatch(/not allowed|for good/);
   });
 
   it('say what the closed side asks for', () => {
-    expect(exampleSentences('NLD', data)).toEqual([
+    expect(exampleSentences('NLD')).toEqual([
       'The Netherlands and the United States let each other’s citizens in. That door opens both ways, so the arrow has two heads.',
       'China lets in citizens of the Netherlands. Citizens of China need a visa before they can enter the Netherlands. That door is one-way.',
     ]);
-    expect(exampleSentences('AFG', data)[0]).toBe('Afghanistan lets in nobody without a visa arranged first, so no arrow here has two heads.');
+    expect(exampleSentences('AFG')[0]).toBe('Afghanistan lets in nobody without a visa arranged first, so no arrow here has two heads.');
   });
 });
 
@@ -107,12 +115,16 @@ describe('trading passports', () => {
       const kept = before.filter((iso3) => after.includes(iso3)).length;
       const [closed, opened] = [before.length - kept, after.length - kept];
       const changed = [before.filter((iso3) => !after.includes(iso3)), after.filter((iso3) => !before.includes(iso3))];
-      const { headline, text } = tradeWords(reader, other, data);
-      const said = [headline.split(' from ')[1], ...text].join(' ').replaceAll(named(other), '').replace('another opens', 'one opens');
-      expect(count(said, /(\d+) (?:of your )?doors? stays? open/), pair).toBe(kept);
+      const { headline, text } = tradeWords(reader, other);
+      const start = text[0].match(/^A passport from (.*) opens (\d+) doors?\. In comparison, a passport from (.*?) (also )?opens (\d+) doors?(, (?:fewer|more) than any other)?\. (.*)$/)!;
+      expect(start.slice(1, 6), pair).toEqual([named(reader), `${places(reader).length}`, named(other), places(reader).length === places(other).length ? 'also ' : undefined, `${places(other).length}`]);
+      const said = [headline, start[7], ...text.slice(1)].join(' ').replaceAll(named(other), '').replace('another opens', 'one opens');
+      if (said.includes('All of them are open to you already.')) expect(places(other), pair).toEqual(after.filter((iso3) => before.includes(iso3)));
+      else if (closed === 0) expect(said, pair).toContain('All of yours stay open.');
+      else expect(count(said, /[Oo]f yours, (\d+) stays? open/), pair).toBe(kept);
       expect(count(said, /(\d+) (?:doors? |others? |of yours )?closes?/), pair).toBe(closed);
       expect(count(said, /(\d+) (?:new |others? )?(?:doors? |ones )?opens?/), pair).toBe(opened);
-      for (const sentence of [headline, ...text]) expect(sentence, pair).not.toMatch(/undefined|null|NaN|—|\b0 |\b1 |  /);
+      for (const sentence of [headline, ...text]) expect(sentence, pair).not.toMatch(/undefined|null|NaN|—|\b0 |\b1 |  |\d\. \d/);
       if (closed > opened) expect(headline, pair).not.toContain('open');
       if (closed < opened) expect(headline, pair).not.toContain('close');
       if (closed === opened && closed > 0) expect(headline, pair).toMatch(/ closes? while .* opens?$/);
@@ -124,26 +136,31 @@ describe('trading passports', () => {
   });
 
   it('points at the small places when few doors stay open, as the map names them', () => {
-    const { text } = tradeWords('NLD', 'AFG', data);
+    const { text } = tradeWords('NLD', 'AFG');
     const small = keptDoors('NLD', 'AFG').filter((iso3) => data.country(iso3).population < SMALL_PLACE);
     expect(text.at(-1)).toContain(`${inWords(small.length)} lead to places with fewer than 1.5 million people`);
-    expect(tradeWords('NLD', 'JPN', data).text.join(' ')).not.toContain('fewer than');
+    expect(tradeWords('NLD', 'JPN').text.join(' ')).not.toContain('fewer than');
   });
 
   it('names the doors that change when they are few', () => {
-    expect(tradeWords('BEL', 'ESP', data)).toMatchObject({
-      headline: 'Trade your passport for one from Spain, and one door opens',
+    expect(tradeWords('BEL', 'ESP')).toMatchObject({
+      headline: 'Trade your passport, and one door opens',
       text: [expect.stringContaining('The new door is Nauru.')],
     });
-    expect(tradeWords('ALB', 'NIC', data).headline).toMatch(/, and (\d+) doors close while \1 others open$/);
+    expect(tradeWords('ALB', 'NIC').headline).toMatch(/, and (\d+) doors close while \1 others open$/);
   });
 
-  it('says it in one line', () => {
+  it('says it in one line, and offers both countries in the sentence below', () => {
     const closed = data.openDoors(LATEST, 'NLD') - keptDoors('NLD', 'AFG').length;
-    expect(tradeWords('NLD', 'AFG', data).headline).toBe(`Trade your passport for one from Afghanistan, and ${closed} doors close`);
-    expect(tradeWords('AFG', 'ARE', data).headline).toMatch(/^Trade your passport for one from the United Arab Emirates, and \d+ doors open$/);
-    expect(tradeWords('BEL', 'DEU', data).headline).toBe('Trade your passport for one from Germany, and no door opens or closes');
-    expect(tradeWords('NLD', 'AFG', data).text[0]).toContain('A passport from Afghanistan opens fewer doors than any other.');
-    expect(tradeWords('NLD', 'ARE', data).text[0]).toContain('A passport from the United Arab Emirates opens more doors than any other.');
+    expect(tradeWords('NLD', 'AFG').headline).toBe(`Trade your passport, and ${closed} doors close`);
+    expect(tradeWords('AFG', 'ARE').headline).toMatch(/^Trade your passport, and \d+ doors open$/);
+    expect(tradeWords('BEL', 'DEU').headline).toBe('Trade your passport, and no door opens or closes');
+    expect(tradeWords('NLD', 'AFG').text[0]).toMatch(/In comparison, a passport from Afghanistan opens \d+ doors, fewer than any other\. All of them are open to you already\.$/);
+    expect(tradeWords('NLD', 'ARE').text[0]).toMatch(/In comparison, a passport from the United Arab Emirates opens \d+ doors, more than any other\./);
+    const [first, ...rest] = sentences.tradeWords('NLD', 'AFG', data).text;
+    for (const slot of ['{reader}', '{other}']) {
+      expect(first.split(slot)).toHaveLength(2);
+      expect(rest.join(' ')).not.toContain(slot);
+    }
   });
 });
