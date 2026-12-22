@@ -56,7 +56,7 @@ def explained_differences(original, later):
 
 
 def compute(snapshots):
-    first = snapshots[1]
+    first = snapshots[0]
     original = legacy.load_matrix(sorted(first["matrix"]))
     counts = disagreement(original, first["matrix"])
     explained = explained_differences(original, first["matrix"])

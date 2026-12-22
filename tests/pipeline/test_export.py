@@ -91,61 +91,41 @@ def test_the_corrected_snapshot_says_how_many_corridors_were_corrected(data):
     assert corrected == data["findings"]["corrected-corridors"]["value"]
 
 
-def test_the_rebuilt_snapshot_says_what_it_stands_for_and_what_it_cannot_show(data):
-    rebuilt = [s for s in data["meta"]["snapshots"] if "reconstructed" in s]
-    assert [s["id"] for s in rebuilt] == ["2014"]
-    assert rebuilt[0]["comparable"] == {"opensDoor": False, "visaFree": False}
-    described = rebuilt[0]["reconstructed"]
-    assert described["standsFor"] == rebuilt[0]["date"] == "2014-08-07"
-    then, base = (data["matrices"]["snapshots"][key] for key in ("2014", "2018"))
-    changed = sum(a != b for before, after in zip(then, base) for a, b in zip(before, after))
-    assert described["corridors"] == changed
-    assert described["changes"] > 0 and described["sources"] > 0 and described["notCovered"]
+def test_the_original_file_is_compared_with_the_first_snapshot(data):
+    assert data["meta"]["snapshots"][0]["id"] == "2018"
+    for key in ("legacy-disagreement", "original-groups-reproduced"):
+        assert data["findings"][key]["snapshot"] == "2018", key
 
 
-def test_the_moves_since_2014_match_the_published_groups(data):
-    groups_of = {
-        key: {m: g["id"] for g in data["communities"]["snapshots"][key]["groups"] for m in g["members"]}
-        for key in ("2014", data["meta"]["latestSnapshot"])
-    }
-    then, now = groups_of.values()
-    moved = data["findings"]["groups-then-and-now"]["detail"]["moved"]
-    outside = groups.UNGROUPED
-    expected = {
-        c: (then.get(c, outside), now.get(c, outside))
-        for c in data["matrices"]["order"]
-        if then.get(c, outside) != now.get(c, outside)
-    }
-    assert {m["iso3"]: (m["from"], m["to"]) for m in moved} == expected
+def test_the_share_of_countries_whose_group_follows_the_map_can_be_counted_from_the_files(data):
+    found, latest = (
+        data["findings"]["groups-on-the-map"],
+        data["communities"]["snapshots"][data["meta"]["latestSnapshot"]],
+    )
+    subregion = {c["iso3"]: c["subregion"] for c in data["countries"]}
+    group = {m: g["id"] for g in latest["groups"] for m in g["members"]}
+    neighbours = {}
+    for iso3, key in group.items():
+        neighbours.setdefault(subregion[iso3], []).append(key)
+    most = {place: max(keys.count(key) for key in keys) for place, keys in neighbours.items()}
+    detail = found["detail"]
+    assert detail["countries"] == len(group)
+    # Whichever group wins a tie, the same number of countries is in it.
+    assert detail["alike"] == sum(most.values()) == len(group) - len(detail["exceptions"])
+    assert found["value"] == round(100 * detail["alike"] / detail["countries"], 1)
+    for exception in detail["exceptions"]:
+        around = neighbours[subregion[exception["iso3"]]]
+        assert exception["group"] == group[exception["iso3"]] != exception["around"]
+        assert around.count(exception["around"]) == most[subregion[exception["iso3"]]]
+    tied = {place for place, keys in neighbours.items() if sum(keys.count(key) == most[place] for key in set(keys)) > 1}
+    assert detail["ties"] == sorted(tied)
 
 
-def test_every_move_that_is_not_robust_is_a_close_call_and_no_robust_one_is(data):
-    found = data["findings"]["groups-then-and-now"]
-    close = found["detail"]["closeCalls"]
-    assert close == sorted(set(close)) and set(close) <= set(data["matrices"]["order"])
-    for move in found["detail"]["moved"]:
-        assert move["robust"] == (move["iso3"] not in close), move["iso3"]
-
-
-def test_a_low_confidence_in_either_year_is_a_close_call(data):
-    found, snapshots = data["findings"], data["communities"]["snapshots"]
-    cutoff = found["method-confidence-cutoff"]["value"]
-    ends = [snapshots["2014"], snapshots[data["meta"]["latestSnapshot"]]]
-    unsure = {c for end in ends for g in end["groups"] for c, share in g["confidence"].items() if share < cutoff}
-    assert unsure and unsure <= set(found["groups-then-and-now"]["detail"]["closeCalls"])
-
-
-def test_the_published_setting_gives_the_published_number_of_moves(data):
-    found = data["findings"]["groups-then-and-now"]
-    per_setting = found["detail"]["perSetting"]
-    assert list(per_setting) == ["0.9", "1.0", "1.1"]
-    assert per_setting["1.0"] == found["value"] == len(found["detail"]["moved"])
-
-
-def test_every_other_reading_of_2014_places_all_eleven(data):
-    readings = data["findings"]["scattered-group-2014"]["detail"]["inOtherReadings"]
-    assert len(readings) == 3
-    assert all(sum(sizes) == 11 and sizes == sorted(sizes, reverse=True) for sizes in readings)
+def test_an_exception_on_the_map_below_the_confidence_cutoff_is_not_robust(data):
+    found = data["findings"]
+    between = found["group-count"]["detail"]["betweenGroups"]
+    robust = [e["iso3"] for e in found["groups-on-the-map"]["detail"]["exceptions"] if e["robust"]]
+    assert robust and not set(robust) & set(between)
 
 
 def test_passports_agree_with_findings(data):

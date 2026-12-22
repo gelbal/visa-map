@@ -25,17 +25,10 @@ ABOUTME: The picker is part of the sentence. The choice stays with the reader th
 
 <header id="top" data-step={step}>
   <h1>Who lets whom&nbsp;in</h1>
-  <p class="line">Communities by visa relations</p>
+  <p class="line">The visa rules between {data.countries.length} countries, and the groups they form</p>
 
   <div class="question">
     <PassportPicker countries={data.countries} value={reader} placeholder={following} label="I hold a passport from" {onpick} />
-    <p class="help">
-      {#if reader}
-        We will follow it through the story.
-      {:else}
-        Until you choose, the story follows {following}, near the middle of the ranking.
-      {/if}
-    </p>
   </div>
 
   <div class="skyline">
@@ -58,7 +51,7 @@ ABOUTME: The picker is part of the sentence. The choice stays with the reader th
     position: relative;
     display: grid;
     grid-template-rows: auto auto 1fr auto auto;
-    min-height: min(94svh, 66rem);
+    min-height: 100svh;
     padding: clamp(1.25rem, 3vw, 2.75rem) clamp(1rem, 3.5vw, 3.25rem) 0.75rem;
   }
 
@@ -87,13 +80,6 @@ ABOUTME: The picker is part of the sentence. The choice stays with the reader th
     font-size: clamp(1.6rem, 3.1vw, 2.9rem);
     font-weight: 700;
     line-height: 1.15;
-  }
-
-  .help {
-    margin: 0.75rem 0 0;
-    font-size: 1.05rem;
-    font-weight: 400;
-    line-height: 1.4;
   }
 
   .skyline {

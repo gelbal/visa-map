@@ -16,7 +16,7 @@ An **e-visa** is not an open door. It is a visa application made online, and it 
 
 The best-known ranking, the Henley Passport Index, counts almost the same kinds of open door. It scores 227 destinations, though, and we count 198, because many territories have no passport of their own. Henley puts Singapore first. On the 198 destinations both lists cover, the copy of its data that we checked puts the United Arab Emirates first, as ours does.
 
-We checked whether our main claims depend on where the line is drawn by repeating the counts with four definitions, from visa-free only to everything except a full visa. The claims about one-way doors and about the middle passport hold under all four. The first place does not: the United Arab Emirates leads under our definition, and Singapore leads if visas on arrival are left out.
+We checked whether our main claims depend on where the line is drawn by repeating the counts with four definitions, from visa-free only to everything except a full visa. The claims about one-way doors, and that more than half of all people live in countries whose passports open fewer doors than those of half of all countries, hold under all four. The first place does not: the United Arab Emirates leads under our definition, and Singapore leads if visas on arrival are left out.
 
 ## Sources
 
@@ -25,8 +25,7 @@ We checked whether our main claims depend on where the line is drawn by repeatin
 | Visa rules, 2018 to January 2025 | [ilyankou/passport-index-dataset](https://github.com/ilyankou/passport-index-dataset), one snapshot a year close to the start of January, plus November 2020 | MIT |
 | Visa rules, 17 February 2026 | [imorte/passport-index-data](https://github.com/imorte/passport-index-data), which continues the same collection | MIT |
 | Rule changes up to 21 December 2026 | Official notices and news reports, listed one by one in `data/corrections.json` | Facts, with a link each |
-| Visa rules, 7 August 2014 | Rebuilt from the January 2018 snapshot and 246 entries of rule changes, listed one by one in `data/changes-2014-2018.json` | MIT for the snapshot. The changes are facts, with links |
-| The original 2014 file | `legacy/2014/`, used only as a check | Not recorded |
+| The file of the 2014 study | `legacy/2014/`, used only to check the method | Not recorded |
 | Names, regions, codes and map points | [Natural Earth](https://www.naturalearthdata.com/) 5.1.2 | Public domain |
 | Population in 2025 | [World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL) | CC BY 4.0 |
 
@@ -75,7 +74,7 @@ The corrections cover the changes we found. They are not a full review of every 
 
 ## Where we depart from the source's labels
 
-**Four e-visas that the source calls online registration.** Côte d'Ivoire, India, Pakistan and Papua New Guinea have at some point been filed under "ETA". We count them as e-visas in every year. The source itself moved India and Pakistan to "e-visa" later, and the Henley data we checked against treats 254 of the 256 routes this affects today, to Côte d'Ivoire and Papua New Guinea, as needing a visa or an e-visa. With the source's label, the share of open routes would be 48.6% instead of 48.0%, and the middle passport would open 86 doors instead of 84.
+**Four e-visas that the source calls online registration.** Côte d'Ivoire, India, Pakistan and Papua New Guinea have at some point been filed under "ETA". We count them as e-visas in every year. The source itself moved India and Pakistan to "e-visa" later, and the Henley data we checked against treats 254 of the 256 routes this affects today, to Côte d'Ivoire and Papua New Guinea, as needing a visa or an e-visa. With the source's label, the share of open routes would be 48.6% instead of 48.0%, and half of all passports would open 86 doors or more, instead of 84.
 
 **Taiwan's travel certificate.** Citizens of India, Indonesia, Laos, Myanmar and Vietnam can enter Taiwan with an online certificate, but only if they hold, or recently held, a visa or residence permit from Taiwan or from one of a list of richer countries. The source calls it an online registration for some of these passports and a visa for others. A rule that needs another country's visa is not open to the passport on its own, so we count all of them as needing a visa. Cambodia was in the same scheme until Taiwan [removed it on 1 August 2026](https://focustaiwan.tw/politics/202607170021).
 
@@ -91,56 +90,6 @@ The source changed how it files its rules several times. We found four breaks:
 So only one measure can be compared across the whole series from January 2018: destinations that are visa-free or need only an online registration. The story uses it whenever it compares years. Counts of all open doors describe the latest snapshot. Their world total can be followed from 2023, and individual countries should not be.
 
 Even the comparable measure needs care. Thirteen destinations changed for more than a third of all passports at once. Some of those changes were real, such as Kenya's, Angola's and China's. Others look like a change of label: Qatar went from visa-free to visa on arrival, and Seychelles from 38 passports to none and then to 198 within three years. For every passport we therefore also publish the change without those thirteen. The largest gains (Kosovo, the United Arab Emirates, Qatar, China, Saudi Arabia) and losses (Vanuatu, Venezuela, Haiti) remain without them.
-
-## The rules of 2014
-
-The first version of this project, published on 7 August 2014, drew its groups from a file that has too many gaps to compare with today's data. To show how the groups have changed, we rebuilt the rules as they stood on that day.
-
-**How they were rebuilt.** We started from the January 2018 snapshot, because it comes from the same collection and uses the same definitions as today's data. Then we took back what had changed since August 2014.
-
-1. We read Wikipedia's visa policy page for each destination as it stood on 7 August 2014: 165 pages, plus one for the Schengen area.
-2. Where a page differed from the snapshot, we also read it as it stood on 9 January 2018. We accepted a change only if the 2014 page differed from the snapshot and the 2018 page agreed with it.
-3. We looked for the day of each change, first in the dated lists on the 2018 pages and then in government notices and news reports.
-4. We did not accept a change without a day if the original 2014 file spoke against it too, or if the only dates we found were before August 2014. The rule of 2018 stands.
-
-For eight island and Gulf states, the day they opened to citizens of the European Union is the day of their agreement with it. A script read the lists. We corrected its reading by hand for pages with an unusual layout. Two more changes come from government notices alone: Canada's online registration in 2016, and Hong Kong's for Indian citizens in 2017. Neither affects the groups.
-
-In the file, the date is the day the visa requirement began or ended, and the code is the rule of January 2018. The two can belong to different years. Canada exempted Chileans on 22 November 2014, and the online registration they now need began on 15 March 2016.
-
-**The result.** 1,970 routes (5% of all) were changed back: 1,773 opened between the two dates, 148 closed and 49 gained an online registration.
-
-| When the rule changed | Routes |
-|---|---|
-| Known to the day | 1,412 |
-| Known to the month or the year | 14 |
-| In steps between June 2015 and March 2016 (Indonesia) | 153 |
-| Only known to lie between the two readings | 391 |
-
-Every entry links the page that shows the rule before the change and the source for the change itself. For 1,511 of the routes that source is Wikipedia too. We took facts from those pages, not their text, and each link leads to the exact version we read.
-
-**What the reconstruction cannot know:**
-
-- **Gaps in the pages.** The 2014 pages for Micronesia and Palestine list no nationalities. South Sudan became independent in 2011, and few pages of 2014 name it. For who enters Micronesia and Palestine, and for where a South Sudanese passport goes, "no change" may only mean that nobody wrote it down.
-- **Late or wrong pages.** A page can lag behind the rule it describes. An error that stood on both dates cannot be seen this way.
-- **Changes we did not find.** They are still in the rebuilt rules as they stood in 2018, which makes 2014 look more like 2018 than it was.
-- **195 routes in doubt.** The 2014 page says something else than the snapshot, but the change failed one of the tests above. The largest case is Tanzania: its 2014 page lists seven exempt countries and leaves out the Commonwealth members that the original 2014 file has as exempt. These routes keep the rule of 2018.
-- **The kind of visa.** We looked for changes in visa-free entry. Where a visa was needed, whether it was issued on arrival or in advance is taken from 2018 unless a listed change says otherwise.
-
-For these reasons the rebuilt year is used only for the groups. It does not appear in any chart of how many doors a passport opens, and it cannot show how many doors the world gained.
-
-### The original 2014 file
-
-**Two names were wrong.** The original file lists 232 places, but two names appear twice. "Czech Republic" had been typed over Congo, and "Cook Islands" over the Cocos Islands. Alphabetical order, each country's entry for itself and the list of countries admitted all point to the same repair. In the original map this made Czechia look as if it admitted 11 passports when the file has 92 for it, and Congo did not appear at all.
-
-**Its levels cannot be compared with later years.** The file marks a route as visa-free or not, and does not say what it means by that. Compared with January 2018, 12.1% of routes differ. We examined eleven destinations that make up a third of those differences:
-
-- Five differ by definition. Samoa, Palau, Tuvalu and Seychelles gave everyone a visa or permit on arrival, which the 2014 file counts as visa-free. Sri Lanka's online registration was counted as a visa.
-- Five differ because of an error in one of the files. The 2014 file says the Philippines admitted two passports, those of Brazil and Israel, and the Gambia none, when both had long visa-free lists.
-- One is a change of policy. Indonesia exempted 15 countries in 2014 and 168 by 2018.
-
-**Some of it was already out of date.** It has Senegal open to 24 passports that needed a paid visa there from 2013 to May 2015, and Georgia open to Iranians, whose exemption had ended in 2013.
-
-The order of passports in the file is reliable all the same. It correlates at 0.97 with the order in 2018 and at 0.98 with the 193 passports in the Henley ranking of 2014.
 
 ## How the groups are found
 
@@ -166,42 +115,25 @@ Two-way doors inside groups go far beyond chance. Part of the gap between 23.8% 
 
 The other three rows are close to what the shuffle gives. One-way doors between groups, and the side they open for, follow almost entirely from some passports opening more doors than others. That is why the story says a one-way door usually opens for the passport with more doors, and never that a group is favoured. The figure for the largest group is still in `findings.json` as `one-way-favours-largest-group`, with its shuffled value beside it, but the story does not use it: that group holds most of the passports with many doors, so the number says little about the group.
 
-**Names.** A group is named after the world regions where at least two thirds of its members are today. The groups of earlier years carry the same names, so that a group can be followed over time, and there the rule does not always hold: of the 64 members in 2014 of "Eastern and southern Africa and the Caribbean", 32 are in those regions. Every name leaves some members out: the group called "Asia and Russia" includes Brazil and Peru, and "Europe and the Americas" includes Japan and Australia. The names do not explain why a group exists, and nothing in the data does.
+**Names.** A group is named after the world regions where at least two thirds of its members are today. Earlier snapshots carry the same names, so that a group can be followed over time, and there the share can be a little lower: in January 2023, 30 of the 48 members of "Eastern and southern Africa and the Caribbean" were in those regions. Most names leave some members out: the group called "Asia and Russia" includes Brazil and Peru, and "Europe and the Americas" includes Japan and Australia. The names do not explain why a group exists, and nothing in the data does.
 
-### Groups then and now
+**Do the groups follow the map?** Mostly. For each of the 22 subregions of the United Nations we take the group that has the most of its countries. Of the 188 countries that belong to a group, 158 (84.0%) are in the group that is most common around them, and 30 are not.
 
-The same method, applied to the rebuilt rules of August 2014, finds six groups: Europe and the Americas (64 countries), Eastern and southern Africa and the Caribbean (64), West and Central Africa and the Maghreb (21), Asia and Russia (20), the Gulf states (6), and India, Nepal and Bhutan (3). Another 21 countries have no link. Today there are four groups, and 11 countries have no link.
+An exception is robust if the country lands with its group in at least 70% of the runs, and if it is in the same group when the method splits a little less readily or a little more (resolution 0.9 and 1.1, where we use 1.0). We recognise a group at another resolution by one country in it, such as Germany or Russia. 23 of the 30 pass. The seven that do not are Brazil, the Gambia, Ghana, Macao, Moldova, Peru and São Tomé and Príncipe. The test is about the country's own group. What is most common around it can change as well: at 1.1 Bolivia is in the most common group of South America, and Kiribati in one of the two that share first place in Micronesia. The share itself moves little: it is 85.1% at 0.9 and 81.9% at 1.1. We worked out those two shares once by hand, and they are not part of the build.
 
-46 of 199 countries are in another group now, and 153 are where they were. That is one reading of the network. The method has a setting, its resolution, that decides how readily it splits a group. We use 1.0. At 0.9 there are 44 countries in another group and at 1.1 there are 38, and they are not always the same ones.
+Eastern Asia is the only subregion with a tie: three of its places are with Europe and the Americas (Japan, South Korea and Taiwan) and three with Asia and Russia (China, Macao and Mongolia). In a tie, the group with more members worldwide counts as the most common one, so the second three are listed as exceptions. The other choice would list the first three instead, and the share would be the same.
 
-So we checked each answer, "moved" or "stayed", in three ways:
+## The preliminary study of 2014
 
-- **Confidence.** The country lands with its group in at least 70% of the runs, or has no link at all, in both years.
-- **Evidence.** Its 2014 group is the same in three other readings of 2014. The first takes the routes in doubt as the 2014 pages have them. The second takes those routes, and the three places the pages do not cover, as the original file has them. The third leaves out the 391 changes whose date we do not know.
-- **Setting.** The answer is the same at 0.9 and at 1.1. There we match the groups of the two years by the members they share, because the groups differ too much to carry the same names.
+The first version of this project, published on 7 August 2014, was a preliminary study. It drew groups of countries from a file of visa rules for 232 places. It still runs, and its code and data are in `legacy/2014/`.
 
-20 of the 46 moves pass all of these, and we call them robust. Of the 153 countries that stayed, 19 fail at least one.
+We use it to check the method. Applied to the file of 2014, the method described above finds nearly the same groups as the ones published then: they agree at 0.89 on a scale where 1 is identical.
 
-**What moved.** Nine of the 20 went from one group to another. The six Gulf states had a group of their own and are now with Asia and Russia, and so is China. The Marshall Islands and Palau are now with Europe and the Americas. The other eleven gained or lost their only links. Samoa, Timor-Leste, Tonga and Tuvalu joined Europe and the Americas, Congo and Equatorial Guinea joined West and Central Africa, Iraq, Maldives and Somalia joined Asia and Russia, and Sri Lanka has no link any more. South Sudan is the eleventh. The pages of 2014 hardly mention it, so we make no claim about it.
+We do not compare its numbers with later ones, for three reasons:
 
-A country can move without any change to its own links. Bahrain and Kuwait had the same mutual links in 2014 as today. The countries around them changed.
-
-**What is a close call.** 26 moves are not certain. Among them:
-
-- India, Nepal and Bhutan had a group of their own in 2014 and are now with Asia and Russia, but at 1.1 they still have their own group today.
-- Eight countries in Southeast Asia, among them the Philippines and Thailand, moved from the group of Eastern and southern Africa and the Caribbean to Asia and Russia. At 1.1 they were already with Asia and Russia in 2014.
-- Ukraine moved from Asia and Russia to Europe and the Americas, but lands there in only 69% of the runs. At 1.1 it stays where it was.
-- Micronesia and Peru change group at 1.0 and not at 1.1. Israel changes at 1.0 and not at 0.9.
-
-**Which rule moved a country?** We take back one change at a time in today's rules and look for the groups again. If the country returns to its 2014 group, that change is named as the reason. We tested the changes between August 2014 and January 2018 that touch the country, and nothing after that. For Peru, Micronesia and Ukraine it is the exemption from Schengen visas, on 15 March 2016, 20 September 2016 and 11 June 2017. All three are close calls. For most moves, none of the changes we tested was enough. Pakistan shows what the test misses: its only link, with Trinidad and Tobago, ended after January 2018. This is a test of the model, not proof of what a government intended.
-
-**The scattered group of 2014.** The original version showed a group of eleven countries on three continents: Albania, Bolivia, Bosnia and Herzegovina, Chile, Israel, Montenegro, North Macedonia, the Philippines, Serbia, Thailand and Türkiye. With the rebuilt rules, the eleven were already in three groups in August 2014: six with Europe and the Americas, three with Eastern and southern Africa and the Caribbean, and two with Asia and Russia. They are not together in any of the three other readings either, nor at resolution 0.9 or 1.1, where they also stand in three groups, though not the same three. Today seven are with Europe and the Americas and four with Asia and Russia.
-
-Three of the eleven moved: Israel, the Philippines and Thailand. All three moves are close calls. So are four of the eight that stayed: Bolivia, whose place in 2014 holds in only 24% of the runs, Serbia, whose place today holds in 61%, and Bosnia and Herzegovina and Chile, which change group at 1.1.
-
-Of the 55 pairs among the eleven, 33 were two-way in 2014 and 32 are now. The missing pair is Montenegro and Türkiye. That compares the two ends only. Albania and Thailand opened to each other in between, and Thailand's side has closed again.
-
-If we use the original file wherever we have no dated change, 158 of the 199 countries keep their 2014 group. Of the eleven only Chile does, and barely. So the scattered group depends on that file, gaps included. We ran this test once by hand, and it is not part of the build. Applied to the original file as a whole, today's method comes close to the groups published in 2014 (0.89, where 1 is identical).
+- **It does not say what it counts.** The file marks a route as visa-free or not, and where it came from is not recorded. It counts visas on arrival in Samoa, Palau, Tuvalu and Seychelles as visa-free, and Sri Lanka's online registration as a visa.
+- **It has gaps and errors.** It says that the Gambia admits no passport and the Philippines two, when both had long visa-free lists. Two names were typed over others: "Czech Republic" over Congo, and "Cook Islands" over the Cocos Islands. We repair those two names before we use the file.
+- **The differences are too large to be policy alone.** 12.1% of its routes differ from January 2018. Eleven destinations make up more than a third of those differences, and only one of them, Indonesia, is there because its rules changed.
 
 ## Contested places
 

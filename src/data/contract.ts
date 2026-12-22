@@ -21,44 +21,7 @@ export interface Snapshot {
   pandemic: boolean;
   /** How many rules were changed after the last full collection. Only on the newest snapshot. */
   correctedCorridors?: number;
-  /** Only on a snapshot that nobody collected at the time: what it was rebuilt from. */
-  reconstructed?: Reconstruction;
   note: string;
-}
-
-export interface Reconstruction {
-  /** The day whose rules it stands for. */
-  standsFor: string;
-  /** The snapshot from which dated changes were taken back. */
-  base: string;
-  baseDate: string;
-  changes: number;
-  corridors: number;
-  sources: number;
-  /** Places whose rules of that day no source shows: who may enter them, or where their passport leads. */
-  notCovered: { destination?: Iso3; passport?: Iso3; reason: string }[];
-}
-
-/** The detail of the finding "groups-then-and-now". */
-export interface GroupChanges {
-  compared: number;
-  stayed: number;
-  moved: GroupMove[];
-  /** Countries, moved or not, for which another reading of the evidence or another setting of the method gives another answer. */
-  closeCalls: Iso3[];
-  /** The rule changes that moved a country by themselves. */
-  changes: { id: string; effective: string; destinations: Iso3[]; passports: Iso3[]; sourceTitle: string; sourceUrl: string }[];
-}
-
-export interface GroupMove {
-  iso3: Iso3;
-  /** Group ids, or "ungrouped". */
-  from: string;
-  to: string;
-  /** The move holds however the doubtful rules of the first year are read. */
-  robust: boolean;
-  /** Changes without which the country would still be in its first group. */
-  drivenBy: string[];
 }
 
 export interface AccessCategory {

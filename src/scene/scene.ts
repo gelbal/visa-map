@@ -9,7 +9,7 @@ export const layouts = [
 ] as const;
 export type Layout = (typeof layouts)[number];
 
-export const colours = ['openness', 'access', 'relation', 'comparison', 'community', 'community-in-2014', 'plain'] as const;
+export const colours = ['openness', 'access', 'relation', 'comparison', 'community', 'plain'] as const;
 export type Colour = (typeof colours)[number];
 
 /** Out is a country as a passport: where can its citizens go? In is a country as a destination: who may come? */
@@ -40,8 +40,6 @@ export interface Scene {
 export type SceneChange = Partial<Omit<Scene, 'reader'>>;
 
 export const LATEST = 'latest';
-/** The year in which this project first looked for groups. */
-export const FIRST_YEAR = '2014';
 
 /** Followed until the reader chooses. Türkiye has plenty of every relation: both ways, in, out and closed. */
 export const DEFAULT_PASSPORT: Iso3 = 'TUR';

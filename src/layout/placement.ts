@@ -25,9 +25,12 @@ export const CODE_SHARE = 0.38;
 const SMALLEST_CODE = 9;
 export const fitsCode = ({ scaleX, scaleY }: Placement) => Math.min(scaleX, scaleY) * TILE * CODE_SHARE >= SMALLEST_CODE;
 
-export interface Placement {
+export interface Point {
   x: number;
   y: number;
+}
+
+export interface Placement extends Point {
   /** Width and height as multiples of a tile. They only differ for bars. */
   scaleX: number;
   scaleY: number;
@@ -36,6 +39,10 @@ export interface Placement {
   /** Drawn from a dot instead of its real outline. Always true in tile layouts, where it makes no difference. */
   asDot: boolean;
 }
+
+/** Where a country goes that a picture leaves out: it shrinks into the corner where reading starts. */
+export const ABSENT: Placement = { x: 0, y: 0, scaleX: 0, scaleY: 0, tileness: 1, asDot: true };
+export const isPresent = ({ scaleX }: Placement) => scaleX > 0;
 
 /** Exact at both ends, so a finished move leaves no rounding behind. */
 export const between = (from: number, to: number, t: number) => from * (1 - t) + to * t;

@@ -11,9 +11,8 @@ from pipeline import (
     countries,
     groups,
     metrics,
+    on_the_map,
     passports,
-    scattered,
-    then_and_now,
 )
 from pipeline.codes import NO_VISA, OPEN
 from pipeline.report import finding, percent, ranking
@@ -311,8 +310,8 @@ def correction_findings(snapshots):
 
 def compute(snapshots, table, detected_by_snapshot):
     population = {c["iso3"]: c["population"] for c in table}
-    group = groups.group_of(detected_by_snapshot[snapshots[-1]["id"]])
-    other_readings = then_and_now.detect_other_readings(snapshots[0]["matrix"])
+    detected = detected_by_snapshot[snapshots[-1]["id"]]
+    group = groups.group_of(detected)
     return {
         **passport_findings(snapshots, population),
         **openness_findings(snapshots, population),
@@ -320,9 +319,8 @@ def compute(snapshots, table, detected_by_snapshot):
         **reciprocity_findings(snapshots),
         **region_findings(snapshots, table),
         **groups.compute(snapshots, detected_by_snapshot),
-        **scattered.compute(snapshots, detected_by_snapshot, other_readings),
-        **then_and_now.compute(snapshots, detected_by_snapshot, other_readings),
-        **chance.compute(snapshots[-1], detected_by_snapshot[snapshots[-1]["id"]]),
+        **on_the_map.compute(snapshots[-1], detected, table),
+        **chance.compute(snapshots[-1], detected),
         **change.compute(snapshots),
         **definition_findings(snapshots, population, group),
         **turkiye_findings(snapshots, group),

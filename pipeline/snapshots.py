@@ -1,8 +1,8 @@
-# ABOUTME: Assembles the ordered set of snapshots: the rebuilt rules of 2014 and the passport-index series.
+# ABOUTME: Assembles the ordered set of snapshots: the passport-index series, and its last one with the corrections.
 # ABOUTME: data/snapshots.json lists them with their dates, notes and what each can be compared on.
 import json
 
-from pipeline import corrections, fetch, passport_index, reconstruction
+from pipeline import corrections, fetch, passport_index
 
 SNAPSHOT_LIST = fetch.ROOT / "data" / "snapshots.json"
 
@@ -16,13 +16,6 @@ def load():
     def complete(snapshot):
         source = sources[snapshot["rawId"]]
         matrix = series[source["date"]]
-        if snapshot.get("reconstructed"):
-            return {
-                **snapshot,
-                "source": source,
-                "matrix": reconstruction.undo(matrix),
-                "reconstructed": reconstruction.describe(source),
-            }
         if snapshot.get("corrected"):
             return {
                 **snapshot,

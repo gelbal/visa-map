@@ -54,14 +54,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-Facts about visa rules in August 2014: Wikipedia
-================================================================================
-
-Creative Commons Attribution-ShareAlike 4.0 International
-https://creativecommons.org/licenses/by-sa/4.0/legalcode
-Each page is linked by revision in https://github.com/gelbal/visa-map/blob/master/data/changes-2014-2018.json
-
-================================================================================
 Population: World Bank
 ================================================================================
 

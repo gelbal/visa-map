@@ -89,7 +89,7 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
       autocapitalize="off"
       spellcheck="false"
       aria-autocomplete="list"
-      aria-expanded={isOpen}
+      aria-expanded={matches.length > 0}
       aria-controls={`${id}-list`}
       aria-activedescendant={active ? optionId(active) : undefined}
       bind:value={text}
@@ -101,6 +101,8 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     />
     {#if value}
       <button type="button" aria-label={`Clear ${label}`} onclick={() => onpick(null)}>×</button>
+    {:else}
+      <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.5L6 6L10.5 1.5" /></svg>
     {/if}
     <ul id={`${id}-list`} role="listbox" aria-label={label} hidden={matches.length === 0}>
       {#each matches as country, i (country.iso3)}
@@ -167,6 +169,18 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     color: var(--field-ink, inherit);
     font: inherit;
     cursor: pointer;
+  }
+
+  svg {
+    position: absolute;
+    top: 50%;
+    right: 0.5em;
+    width: 0.65em;
+    translate: 0 -50%;
+    fill: none;
+    stroke: var(--field-ink, currentColor);
+    stroke-width: 2;
+    pointer-events: none;
   }
 
   ul {

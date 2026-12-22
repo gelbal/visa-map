@@ -57,6 +57,7 @@ export class Dataset {
   readonly #indexOf: Map<Iso3, number>;
   readonly #opensDoor: Map<string, boolean | null>;
   readonly #noVisaSeries = new Map<Iso3, SeriesPoint[]>();
+  readonly #openDoors = new Map<string, number>();
 
   constructor({ meta, countries, matrices, communities }: DataFiles) {
     this.meta = meta;
@@ -101,7 +102,12 @@ export class Dataset {
 
   /** How many destinations a passport opens without a visa arranged beforehand. */
   openDoors(snapshot: string, passport: Iso3): number {
-    return [...this.#rows(snapshot)[this.#index(passport)]].filter((code) => this.#opensDoor.get(code)).length;
+    const key = `${this.snapshotId(snapshot)} ${passport}`;
+    const known = this.#openDoors.get(key);
+    if (known !== undefined) return known;
+    const doors = [...this.#rows(snapshot)[this.#index(passport)]].filter((code) => this.#opensDoor.get(code)).length;
+    this.#openDoors.set(key, doors);
+    return doors;
   }
 
   /** How many passports a destination lets in without a visa arranged beforehand. */
@@ -199,14 +205,6 @@ export class Dataset {
 
   groupOf(snapshot: string, iso3: Iso3): CommunityGroup | undefined {
     return this.communities(snapshot)?.groups.find(({ members }) => members.includes(iso3));
-  }
-
-  /** How the groups of a snapshot divide some countries, the largest part first. */
-  split(snapshot: string, codes: Iso3[]): { label: string; members: Iso3[] }[] {
-    return this.communities(snapshot)!.groups
-      .map(({ label, members }) => ({ label, members: codes.filter((iso3) => members.includes(iso3)) }))
-      .filter(({ members }) => members.length > 0)
-      .toSorted((a, b) => b.members.length - a.members.length);
   }
 
   /** Whether a country moved between groups in more than three of ten runs of the method. */

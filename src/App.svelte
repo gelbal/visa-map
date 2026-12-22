@@ -15,7 +15,7 @@ ABOUTME: Scrolling moves the store to a step; the URL always describes what is o
   import { SceneStore, type Place } from './scene/store.svelte.ts';
   import { readUrl, writeUrl } from './scene/url.ts';
 
-  let { site, place = { step: null, reader: null, detour: null } }: { site: Site; place?: Place } = $props();
+  let { site, place = { step: null, reader: null, detour: null, compared: null } }: { site: Site; place?: Place } = $props();
 
   const store = untrack(() => new SceneStore(steps, site.data, place));
 
@@ -48,7 +48,7 @@ ABOUTME: Scrolling moves the store to a step; the URL always describes what is o
       <Stage {site} {store} />
     </div>
     <div class="story">
-      <Story {site} reader={store.passport} isChosen={store.reader !== null} />
+      <Story {site} {store} />
       <Explorer {site} {store} />
     </div>
   </main>

@@ -2,10 +2,8 @@
 // ABOUTME: Tests what the copy claims about a country, never the exact numbers, which belong to the data.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { GroupChanges } from '../../src/data/contract.ts';
 import { Dataset } from '../../src/data/dataset.ts';
-import { FIRST_YEAR, LATEST } from '../../src/scene/scene.ts';
-import { GROUP_OF_2014 } from '../../src/scene/steps.ts';
+import { LATEST } from '../../src/scene/scene.ts';
 import { communities, corrections, countries, findings, matrices, meta } from './real-data.ts';
 
 const data = new Dataset({ meta, countries, matrices, communities });
@@ -13,10 +11,7 @@ const story = readFileSync('src/components/Story.svelte', 'utf8');
 const doors = (iso3: string) => data.openDoors(LATEST, iso3);
 const letIn = (iso3: string) => data.welcome(LATEST, iso3);
 const everyone = countries.length - 1;
-const middle = findings['median-passport'].value as number;
-const { moved, changes, closeCalls } = findings['groups-then-and-now'].detail as unknown as GroupChanges;
-const moveOf = (iso3: string) => moved.find((move) => move.iso3 === iso3);
-const GULF = ['ARE', 'BHR', 'KWT', 'OMN', 'QAT', 'SAU'];
+const halfway = findings['median-passport'].value as number;
 
 describe('the story', () => {
   it('can say that Afghanistan has the fewest doors', () => {
@@ -29,15 +24,15 @@ describe('the story', () => {
     expect(noVisa('SGP')).toBeGreaterThan(Math.max(...others.map(noVisa)));
   });
 
-  it('can place India, China, Pakistan and Nigeria below the middle passport', () => {
-    for (const iso3 of ['IND', 'CHN', 'PAK', 'NGA']) expect(doors(iso3), iso3).toBeLessThan(middle);
+  it('can place India, China, Pakistan and Nigeria in the lower half', () => {
+    for (const iso3 of ['IND', 'CHN', 'PAK', 'NGA']) expect(doors(iso3), iso3).toBeLessThan(halfway);
   });
 
   it('can name places that let in everyone or nobody, and both kinds of passport among the first', () => {
     for (const iso3 of ['BDI', 'TUV', 'WSM', 'KEN']) expect(letIn(iso3), iso3).toBe(everyone);
     for (const iso3 of ['AFG', 'PRK', 'TKM']) expect(letIn(iso3), iso3).toBe(0);
-    expect(doors('BDI')).toBeLessThan(middle);
-    for (const iso3 of ['TUV', 'WSM']) expect(doors(iso3), iso3).toBeGreaterThan(middle);
+    expect(doors('BDI')).toBeLessThan(halfway);
+    for (const iso3 of ['TUV', 'WSM']) expect(doors(iso3), iso3).toBeGreaterThan(halfway);
   });
 
   it('can date the visas between Montenegro and Türkiye', () => {
@@ -45,8 +40,6 @@ describe('the story', () => {
     expect(change('montenegro-ends-exemptions')).toMatchObject({ destination: 'MNE', code: 'R' });
     expect(change('montenegro-ends-exemptions').passports).toContain('TUR');
     expect(change('turkiye-requires-visa-from-montenegro')).toMatchObject({ destination: 'TUR', passports: ['MNE'] });
-    expect(GROUP_OF_2014).toEqual(expect.arrayContaining(['TUR', 'MNE', 'THA', 'PHL']));
-    expect(GROUP_OF_2014).toHaveLength(11);
   });
 
   it('can say that numbers of doors give much of the one-way pattern, and not the two-way doors inside groups', () => {
@@ -60,58 +53,44 @@ describe('the story', () => {
     expect(story).not.toMatch(/groups only tell|follows\s+from the number/);
   });
 
-  it('can say that the scattered group of 2014 stands in several groups, on the rules of 2014 and on those of today', () => {
-    for (const snapshot of [FIRST_YEAR, LATEST]) {
-      const parts = data.split(snapshot, GROUP_OF_2014);
-      expect(parts.length, snapshot).toBeGreaterThan(1);
-      expect(parts.flatMap(({ members }) => members).toSorted(), snapshot).toEqual(GROUP_OF_2014.toSorted());
+  it('can say that most countries in a group are in the one their region is in, and name some that are not', () => {
+    const { exceptions, ties } = findings['groups-on-the-map'].detail as { exceptions: { iso3: string; group: string; robust: boolean }[]; ties: string[] };
+    expect(findings['groups-on-the-map'].value).toBeGreaterThan(75);
+    for (const [iso3, group] of [['ISR', 'west'], ['SGP', 'commonwealth'], ['BGD', 'commonwealth'], ['EGY', 'eurasia']]) {
+      expect(exceptions.find((exception) => exception.iso3 === iso3), iso3).toMatchObject({ group, robust: true });
+      expect(ties).not.toContain(data.country(iso3).subregion);
     }
   });
 
-  it('can say that the scattered group does not return, however the unclear rules of 2014 are read', () => {
-    const { inOtherReadings } = findings['scattered-group-2014'].detail as { inOtherReadings: number[][] };
-    expect(inOtherReadings).toHaveLength(3);
-    for (const parts of inOtherReadings) expect(parts.length).toBeGreaterThan(1);
+  it('can say that some regions are divided, and that the number of groups depends on the settings', () => {
+    const idsIn = (subregion: string) => new Set(data.codes.filter((iso3) => data.country(iso3).subregion === subregion).map((iso3) => data.groupOf(LATEST, iso3)?.id));
+    const divided = [...new Set(data.countries.map(({ subregion }) => subregion))].filter((subregion) => idsIn(subregion).size > 1);
+    expect(divided).toEqual(expect.arrayContaining(['Eastern Asia', 'South America']));
+    const { variants } = findings['group-robustness'].detail as { variants: { groupSizes: number[] }[] };
+    expect(Math.min(...variants.map(({ groupSizes }) => groupSizes.length))).toBe(3);
+    expect(Math.max(...variants.map(({ groupSizes }) => groupSizes.length))).toBe(19);
   });
 
-  it('can say that Montenegro and Türkiye are the only pair among the eleven that was open both ways in 2014 and is not today', () => {
-    const linked = (year: string, a: string, b: string) => [[a, b], [b, a]].every(([from, to]) => ['F', 'T'].includes(data.access(year, from, to)));
-    const wasOpen = (a: string, b: string) => linked(FIRST_YEAR, a, b) && !linked(LATEST, a, b);
-    const pairs = GROUP_OF_2014.flatMap((a, i) => GROUP_OF_2014.slice(i + 1).map((b) => [a, b])).filter(([a, b]) => wasOpen(a, b));
-    expect(pairs).toEqual([['MNE', 'TUR']]);
-    // Albania and Thailand opened to each other in between and closed again, so the story may not say that nothing has opened.
-    expect(linked('2026-02', 'ALB', 'THA')).toBe(true);
-    expect(linked(LATEST, 'ALB', 'THA')).toBe(false);
-    expect(story).not.toMatch(/none has opened/);
+  it('can say that South America is split, and that Brazil and Peru are close calls', () => {
+    const { exceptions } = findings['groups-on-the-map'].detail as { exceptions: { iso3: string; around: string; robust: boolean }[] };
+    const groupsOf = data.codes.filter((iso3) => data.country(iso3).subregion === 'South America').map((iso3) => [iso3, data.groupOf(LATEST, iso3)?.id]);
+    expect(groupsOf.filter(([, group]) => group === 'eurasia').map(([iso3]) => iso3)).toEqual(['BOL', 'BRA', 'PER']);
+    expect(groupsOf.filter(([, group]) => group === 'west').length).toBeGreaterThan((groupsOf.length - 3) / 2);
+    for (const iso3 of ['BRA', 'PER']) {
+      expect(exceptions.find((exception) => exception.iso3 === iso3), iso3).toMatchObject({ around: 'west', robust: false });
+      // Not a matter of chance between runs, so it has to be the settings that move them.
+      expect(data.isBetweenGroups(LATEST, iso3), iso3).toBe(false);
+    }
   });
 
-  it('can call the moves of Ukraine, the Philippines and Thailand close calls', () => {
-    for (const iso3 of ['UKR', 'PHL', 'THA']) expect(moveOf(iso3), iso3).toMatchObject({ robust: false });
-  });
-
-  it('can say that the Gulf states, and India, Nepal and Bhutan, had groups of their own in 2014', () => {
-    for (const bloc of [GULF, ['BTN', 'IND', 'NPL']]) expect(data.groupOf(FIRST_YEAR, bloc[0])!.members.toSorted()).toEqual(bloc.toSorted());
-  });
-
-  it('names as moved only countries whose move passes every check', () => {
-    for (const iso3 of [...GULF, 'CHN']) expect(moveOf(iso3), iso3).toMatchObject({ to: 'eurasia', robust: true });
-    for (const iso3 of ['MHL', 'PLW', 'TON', 'TUV', 'WSM', 'TLS']) expect(moveOf(iso3), iso3).toMatchObject({ to: 'west', robust: true });
-  });
-
-  it('can say that Ukraine sits between two groups, and that taking back one change puts it where it was', () => {
-    expect(moveOf('UKR')).toMatchObject({ from: 'eurasia', to: 'west', robust: false });
-    expect(closeCalls).toContain('UKR');
-    expect(data.isBetweenGroups(LATEST, 'UKR')).toBe(true);
-    const [change] = changes.filter(({ id }) => moveOf('UKR')!.drivenBy.includes(id));
-    expect(change.effective).toBe('2017-06-11');
-    expect(change.destinations).toEqual(expect.arrayContaining(['DEU', 'FRA', 'NLD']));
-  });
-
-  it('can say that nearly one country in four has changed groups, and counts them as the data does', () => {
-    const changed = data.codes.filter((iso3) => data.groupOf(FIRST_YEAR, iso3)?.id !== data.groupOf(LATEST, iso3)?.id);
-    expect(changed).toEqual(moved.map(({ iso3 }) => iso3).toSorted((x, y) => data.codes.indexOf(x) - data.codes.indexOf(y)));
-    expect(changed.length / data.codes.length).toBeGreaterThan(0.2);
-    expect(changed.length / data.codes.length).toBeLessThan(0.25);
+  it('can say that Eastern Asia is split between two groups', () => {
+    const { ties } = findings['groups-on-the-map'].detail as { ties: string[] };
+    expect(ties).toEqual(['Eastern Asia']);
+    for (const [iso3, group] of [['JPN', 'west'], ['TWN', 'west'], ['CHN', 'eurasia'], ['MNG', 'eurasia']]) {
+      expect(data.country(iso3).subregion).toBe('Eastern Asia');
+      expect(data.groupOf(LATEST, iso3)!.id, iso3).toBe(group);
+      expect(data.isBetweenGroups(LATEST, iso3), iso3).toBe(false);
+    }
   });
 
   it('can say that open doors mostly go both ways inside a group and one way between groups', () => {

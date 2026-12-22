@@ -12,10 +12,15 @@ const DISPUTED_RULES: Iso3[] = ['DJI'];
 /** A place with fewer people is hard to find on a world map. The story counts these places with the same limit. */
 export const SMALL_PLACE = 1_500_000;
 /** Two passports that share more doors than this have no short list worth naming. */
-const MOST_SHARED = 25;
+export const MOST_SHARED = 25;
+/** A list of doors up to this long is worth reading. A longer one is on the map. */
+export const MOST_LISTED = 5;
 
 /** The words beside the scatter give these as examples, so the picture names them before it looks for outliers. */
 const IN_THE_WORDS: Iso3[] = ['BDI', 'TUV', 'KEN', 'WSM', 'PRK', 'TKM'];
+
+/** The words beside the map of the groups name these: countries that stand with a group from elsewhere, and two regions that are divided. */
+const ON_THE_MAP_OF_GROUPS: Iso3[] = ['SGP', 'JPN', 'CHN', 'BRA', 'EGY', 'ISR', 'BGD', 'PER'];
 
 /** The reader and the subject come first, so they get the best places. */
 export function namedIn(scene: Scene, data: Dataset): Iso3[] {
@@ -56,12 +61,15 @@ function notable(scene: Scene, data: Dataset): Iso3[] {
       if (layout === 'map' && scene.focus !== 'world') return most(people);
       if (spotlight.length > 0) return spotlight.toSorted((a, b) => people(a) - people(b));
       if (colour === 'comparison' && other) {
-        const shared = data.comparison(snapshot, subject, other, direction).find(({ relation }) => relation === 'both')!.members;
-        if (shared.length > MOST_SHARED) return [];
+        const comparison = new Map(data.comparison(snapshot, subject, other, direction).map(({ relation, members }) => [relation, members]));
+        const [shared, ...changes] = (['both', 'out', 'in'] as const).map((wanted) => comparison.get(wanted)!);
+        const listed = changes.filter((places) => places.length <= MOST_LISTED).flat();
+        if (shared.length > MOST_SHARED) return listed;
         // The map shows how hard small places are to find, so it names those and leaves the large ones to the reader.
         const worthNaming = layout === 'map' ? shared.filter((iso3) => people(iso3) < SMALL_PLACE) : shared;
-        return worthNaming.toSorted((a, b) => people(a) - people(b));
+        return [...listed, ...worthNaming.toSorted((a, b) => people(a) - people(b))];
       }
+      if (layout === 'map' && colour === 'community') return ON_THE_MAP_OF_GROUPS;
       if (layout === 'map' && colour === 'access') {
         const open = direction === 'out' ? data.openDoorsOf(snapshot, subject) : data.admittedBy(snapshot, subject);
         return most(people, open).slice(0, SMALL_MAP_NAMES);

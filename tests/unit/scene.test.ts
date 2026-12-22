@@ -41,7 +41,7 @@ describe('settle', () => {
   });
 
   it('shows the latest rules when a view cannot support the year', () => {
-    expect(settled({ layout: 'by-doors', snapshot: '2014' }).snapshot).toBe('latest');
+    expect(settled({ layout: 'by-doors', snapshot: '2018' }).snapshot).toBe('latest');
     expect(settled({ layout: 'matrix', snapshot: '2021' }).snapshot).toBe('latest');
     expect(settled({ layout: 'by-year', snapshot: '2021' }).snapshot).toBe('latest');
     expect(settled({ layout: 'by-doors', snapshot: '2021' }).snapshot).toBe('2021');
@@ -55,21 +55,13 @@ describe('canShow', () => {
 
   it('counts doors only in years that count them the same way', () => {
     for (const layout of ['by-doors', 'by-people', 'by-balance'] as const) {
-      expect(missing({ layout })).toEqual(['2014', '2018', '2019', '2020']);
+      expect(missing({ layout })).toEqual(['2018', '2019', '2020']);
     }
-    expect(missing({ layout: 'tiles', colour: 'openness' })).toEqual(['2014', '2018', '2019', '2020']);
+    expect(missing({ layout: 'tiles', colour: 'openness' })).toEqual(['2018', '2019', '2020']);
   });
 
-  it('shows the rules of one passport in every year whose rules were collected', () => {
-    expect(missing({ layout: 'by-access', colour: 'access' })).toEqual(['2014']);
-  });
-
-  it('uses the rebuilt rules of 2014 for the groups only', () => {
-    for (const colour of ['community', 'community-in-2014'] as const) {
-      for (const layout of ['by-community', 'map', 'tiles', 'by-region'] as const) expect(missing({ layout, colour })).not.toContain('2014');
-      expect(missing({ layout: 'by-access', colour })).toContain('2014');
-    }
-    expect(missing({ layout: 'map', colour: 'access' })).toContain('2014');
+  it('shows the rules of one passport in every year', () => {
+    expect(missing({ layout: 'by-access', colour: 'access' })).toEqual([]);
   });
 
   it('has no groups while the pandemic hides them', () => {
@@ -77,7 +69,7 @@ describe('canShow', () => {
   });
 
   it('compares open doors only in years that say which doors are open', () => {
-    const unclear = ['2014', '2018', '2019', '2020'];
+    const unclear = ['2018', '2019', '2020'];
     expect(missing({ layout: 'matrix', colour: 'community' })).toEqual([...unclear, '2020-11', '2021', '2022']);
     expect(missing({ layout: 'tiles', colour: 'relation' })).toEqual(unclear);
     expect(missing({ layout: 'by-relation', colour: 'relation' })).toEqual(unclear);
@@ -95,13 +87,13 @@ describe('url', () => {
   const isPassport = (iso3: string) => ['AFG', 'DMA', 'FRA', 'HTI', 'TUR'].includes(iso3);
 
   it('is clean at the start of the story', () => {
-    expect(writeUrl(page, { step: null, reader: null, detour: null })).toBe(page);
+    expect(writeUrl(page, { step: null, reader: null, detour: null, compared: null })).toBe(page);
   });
 
   it('keeps the story step in the hash and the passport in the query', () => {
-    const url = writeUrl(page, { step: 'queues', reader: 'TUR', detour: null });
+    const url = writeUrl(page, { step: 'queues', reader: 'TUR', detour: null, compared: null });
     expect(url).toBe(`${page}?passport=TUR#queues`);
-    expect(readUrl(url, ['openness', 'queues'], isPassport)).toEqual({ step: 'queues', reader: 'TUR', detour: null });
+    expect(readUrl(url, ['openness', 'queues'], isPassport)).toEqual({ step: 'queues', reader: 'TUR', detour: null, compared: null });
   });
 
   it('round-trips a scene the reader built about another country', () => {
@@ -112,11 +104,11 @@ describe('url', () => {
       subject: 'AFG',
       other: 'DMA',
       direction: 'in',
-      snapshot: '2014',
+      snapshot: '2018',
       focus: 'middle-east',
       spotlight: ['HTI', 'DMA'],
     };
-    const place = { step: EXPLORER, reader: 'FRA', detour };
+    const place = { step: EXPLORER, reader: 'FRA', detour, compared: null };
     const url = writeUrl(page, place);
     expect(url).toContain('passport=FRA');
     expect(url).toContain('country=AFG');
@@ -124,7 +116,7 @@ describe('url', () => {
   });
 
   it('round-trips a detour of a reader who has not chosen a passport', () => {
-    const place = { step: EXPLORER, reader: null, detour: { ...baseScene, layout: 'tiles' } as Scene };
+    const place = { step: EXPLORER, reader: null, detour: { ...baseScene, layout: 'tiles' } as Scene, compared: null };
     const url = writeUrl(page, place);
     expect(url).toBe(`${page}?layout=tiles#${EXPLORER}`);
     expect(readUrl(url, stepIds, isPassport)).toEqual(place);
@@ -132,8 +124,18 @@ describe('url', () => {
 
   it('opens a story step with its own picture, also from a link that was followed out of the explorer', () => {
     const url = `${page}?passport=FRA&layout=by-doors&with=AFG#queues`;
-    expect(readUrl(url, stepIds, isPassport)).toEqual({ step: 'queues', reader: 'FRA', detour: null });
-    expect(readUrl(url.replace('#queues', '#top'), stepIds, isPassport)).toEqual({ step: null, reader: 'FRA', detour: null });
+    expect(readUrl(url, stepIds, isPassport)).toEqual({ step: 'queues', reader: 'FRA', detour: null, compared: null });
+    expect(readUrl(url.replace('#queues', '#top'), stepIds, isPassport)).toEqual({ step: null, reader: 'FRA', detour: null, compared: null });
+  });
+
+  it('keeps the country the reader compares with, on every step', () => {
+    for (const step of ['queues', EXPLORER]) {
+      const place = { step, reader: 'FRA', detour: null, compared: 'HTI' };
+      const url = writeUrl(page, place);
+      expect(url).toBe(`${page}?passport=FRA&compare=HTI#${step}`);
+      expect(readUrl(url, stepIds, isPassport)).toEqual(place);
+    }
+    expect(readUrl(`${page}?compare=nowhere#queues`, stepIds, isPassport).compared).toBeNull();
   });
 
   it('reads a passport in small letters', () => {
@@ -141,13 +143,13 @@ describe('url', () => {
   });
 
   it('keeps other query parameters and replaces its own', () => {
-    const url = writeUrl(`${page}?ref=mail&layout=tiles`, { step: null, reader: 'FRA', detour: null });
+    const url = writeUrl(`${page}?ref=mail&layout=tiles`, { step: null, reader: 'FRA', detour: null, compared: null });
     expect(url).toBe(`${page}?ref=mail&passport=FRA`);
   });
 
   it('ignores values it does not know', () => {
     const url = `${page}?passport=france&layout=spiral&colour=pink#nowhere`;
-    expect(readUrl(url, ['openness'], isPassport)).toEqual({ step: null, reader: null, detour: null });
+    expect(readUrl(url, ['openness'], isPassport)).toEqual({ step: null, reader: null, detour: null, compared: null });
     const partly = readUrl(`${page}?layout=tiles&colour=pink&focus=toString&spotlight=FRA.x#${EXPLORER}`, stepIds, isPassport);
     expect(partly.detour).toEqual({ ...baseScene, layout: 'tiles', spotlight: ['FRA'] });
   });

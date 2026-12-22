@@ -3,8 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { nameInText } from '../../src/data/country-names.ts';
 import { Dataset } from '../../src/data/dataset.ts';
-import { exampleSentences, tradeWords } from '../../src/data/sentences.ts';
-import { doorExamples, keptDoors, tradeFor } from '../../src/scene/examples.ts';
+import { exampleSentences, inWords, tradeWords } from '../../src/data/sentences.ts';
+import { defaultOther, doorExamples } from '../../src/scene/examples.ts';
+import { MOST_LISTED, SMALL_PLACE } from '../../src/scene/names.ts';
 import { LATEST } from '../../src/scene/scene.ts';
 import { steps } from '../../src/scene/steps.ts';
 import { settle } from '../../src/scene/support.ts';
@@ -14,6 +15,7 @@ const data = new Dataset({ meta, countries, matrices, communities });
 const everyPassport = data.codes;
 const sceneAt = (id: string, reader: string) => steps.find((step) => step.id === id)!.scene(reader, data);
 const named = (iso3: string) => nameInText(data.country(iso3));
+const keptDoors = (from: string, to: string) => data.comparison(LATEST, from, to, 'out').find(({ relation }) => relation === 'both')!.members;
 
 describe('the example doors', () => {
   it.each(everyPassport)('are real for %s, one for each kind it has', (iso3) => {
@@ -76,48 +78,72 @@ describe('the example doors', () => {
 });
 
 describe('trading passports', () => {
-  const bottom = findings['bottom-passport'].value as number;
+  const places = (iso3: string) => data.openDoorsOf(LATEST, iso3);
 
-  it('is with Afghanistan for everyone, and with the top passport for Afghans', () => {
-    expect(tradeFor('NLD', data)).toEqual({ from: 'NLD', to: 'AFG' });
-    expect(tradeFor('AFG', data)).toEqual({ from: 'ARE', to: 'AFG' });
+  it('starts with the passport that opens the fewest doors, and for its holders with the one that opens the most', () => {
+    expect(defaultOther('NLD', data)).toBe('AFG');
+    expect(data.openDoors(LATEST, 'AFG')).toBe(findings['bottom-passport'].value);
+    expect(defaultOther('AFG', data)).toBe('ARE');
+    expect(data.openDoors(LATEST, 'ARE')).toBe(findings['top-passport'].value);
   });
 
-  it.each(everyPassport)('shows %s both passports, on the map and then as tiles', (iso3) => {
-    const { from, to } = tradeFor(iso3, data);
-    for (const [id, layout] of [['afghanistan-map', 'map'], ['afghanistan-tiles', 'tiles']]) {
-      const scene = sceneAt(id, iso3);
+  it.each(everyPassport)('shows %s their own passport beside the other one', (iso3) => {
+    const { scene: sceneOf } = steps.find(({ id }) => id === 'two-passports')!;
+    const kenyaOrPeru = iso3 === 'KEN' ? 'PER' : 'KEN';
+    for (const [scene, other] of [[sceneOf(iso3, data), defaultOther(iso3, data)], [sceneOf(iso3, data, kenyaOrPeru), kenyaOrPeru]] as const) {
       expect(settle(scene, data)).toEqual(scene);
-      expect(scene).toMatchObject({ reader: iso3, subject: from, other: to, colour: 'comparison', layout });
-      expect([scene.subject, scene.other]).toContain(iso3);
+      expect(scene).toMatchObject({ reader: iso3, subject: iso3, other, colour: 'comparison', layout: 'map' });
     }
   });
 
-  it.each(everyPassport)('counts the doors that %s keeps, loses and gains', (iso3) => {
-    const { from, to } = tradeFor(iso3, data);
-    const [before, after] = [from, to].map((passport) => data.openDoorsOf(LATEST, passport));
-    const kept = keptDoors(iso3, data);
-    expect(kept.toSorted()).toEqual(before.filter((place) => after.includes(place)).toSorted());
-    expect(after).toHaveLength(bottom);
-    // The story names the three smallest of them, so there have to be three.
-    expect(kept.filter((place) => data.country(place).population < 1_500_000).length).toBeGreaterThanOrEqual(3);
+  it.each(everyPassport)('counts the doors that stay open, close and open when %s trades for any other', (reader) => {
+    const digits = (text: string) => text.toLowerCase().replace(/\b(no|none|one|two|three|four|five|six|seven|eight|nine)\b/g, (word) => (
+      String(word === 'none' ? 0 : Array.from({ length: 10 }, (_, i) => inWords(i)).indexOf(word))
+    ));
+    const count = (text: string, words: RegExp) => Number(digits(text).match(words)?.[1] ?? 0);
+    for (const other of everyPassport.filter((iso3) => iso3 !== reader)) {
+      const pair = `${reader} for ${other}`;
+      const [before, after] = [places(reader), places(other)].map((codes) => codes.filter((iso3) => iso3 !== reader && iso3 !== other));
+      const kept = before.filter((iso3) => after.includes(iso3)).length;
+      const [closed, opened] = [before.length - kept, after.length - kept];
+      const changed = [before.filter((iso3) => !after.includes(iso3)), after.filter((iso3) => !before.includes(iso3))];
+      const { headline, text } = tradeWords(reader, other, data);
+      const said = [headline.split(' from ')[1], ...text].join(' ').replaceAll(named(other), '').replace('another opens', 'one opens');
+      expect(count(said, /(\d+) (?:of your )?doors? stays? open/), pair).toBe(kept);
+      expect(count(said, /(\d+) (?:doors? |others? |of yours )?closes?/), pair).toBe(closed);
+      expect(count(said, /(\d+) (?:new |others? )?(?:doors? |ones )?opens?/), pair).toBe(opened);
+      for (const sentence of [headline, ...text]) expect(sentence, pair).not.toMatch(/undefined|null|NaN|—|\b0 |\b1 |  /);
+      if (closed > opened) expect(headline, pair).not.toContain('open');
+      if (closed < opened) expect(headline, pair).not.toContain('close');
+      if (closed === opened && closed > 0) expect(headline, pair).toMatch(/ closes? while .* opens?$/);
+      for (const places of changed) if (places.length <= MOST_LISTED) for (const iso3 of places) expect(text.join(' '), pair).toContain(named(iso3));
+      // Nobody should look for the missing door when the two countries are open to each other.
+      const isOpenBetween = places(reader).includes(other) || places(other).includes(reader);
+      expect(said.includes('The two countries themselves are not counted.'), pair).toBe(isOpenBetween);
+    }
+  });
 
-    const { headline, colours, places } = tradeWords(iso3, data);
-    expect(headline.match(/\d+/g)!.map(Number)).toEqual([kept.length, before.length]);
-    const gained = after.filter((place) => !before.includes(place) && place !== from);
-    for (const place of gained) expect(places).toContain(named(place));
-    // Every door of the Afghan passport is accounted for, also the one to the reader's own country.
-    const isOneOfThem = after.includes(from);
-    expect(kept.length + gained.length + Number(isOneOfThem)).toBe(after.length);
-    expect(colours.includes(`One of them leads to ${named(from)} itself.`)).toBe(isOneOfThem && from === iso3);
-    for (const sentence of [headline, places]) expect(sentence).not.toMatch(/undefined|null|NaN|—|\b0 /);
+  it('points at the small places when few doors stay open, as the map names them', () => {
+    const { text } = tradeWords('NLD', 'AFG', data);
+    const small = keptDoors('NLD', 'AFG').filter((iso3) => data.country(iso3).population < SMALL_PLACE);
+    expect(text.at(-1)).toContain(`${inWords(small.length)} lead to places with fewer than 1.5 million people`);
+    expect(tradeWords('NLD', 'JPN', data).text.join(' ')).not.toContain('fewer than');
+  });
+
+  it('names the doors that change when they are few', () => {
+    expect(tradeWords('BEL', 'ESP', data)).toMatchObject({
+      headline: 'Trade your passport for one from Spain, and one door opens',
+      text: [expect.stringContaining('The new door is Nauru.')],
+    });
+    expect(tradeWords('ALB', 'NIC', data).headline).toMatch(/, and (\d+) doors close while \1 others open$/);
   });
 
   it('says it in one line', () => {
-    const { length } = keptDoors('NLD', data);
-    expect(tradeWords('NLD', data).headline).toBe(
-      `Trade your passport for an Afghan one, and ${length} of your ${data.openDoors(LATEST, 'NLD')} doors stay open`,
-    );
-    expect(tradeWords('AFG', data).headline).toMatch(/^An Afghan passport opens \d+ of the \d+ doors that one from the United Arab Emirates opens$/);
+    const closed = data.openDoors(LATEST, 'NLD') - keptDoors('NLD', 'AFG').length;
+    expect(tradeWords('NLD', 'AFG', data).headline).toBe(`Trade your passport for one from Afghanistan, and ${closed} doors close`);
+    expect(tradeWords('AFG', 'ARE', data).headline).toMatch(/^Trade your passport for one from the United Arab Emirates, and \d+ doors open$/);
+    expect(tradeWords('BEL', 'DEU', data).headline).toBe('Trade your passport for one from Germany, and no door opens or closes');
+    expect(tradeWords('NLD', 'AFG', data).text[0]).toContain('A passport from Afghanistan opens fewer doors than any other.');
+    expect(tradeWords('NLD', 'ARE', data).text[0]).toContain('A passport from the United Arab Emirates opens more doors than any other.');
   });
 });

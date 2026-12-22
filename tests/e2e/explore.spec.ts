@@ -5,7 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import type { Meta } from '../../src/data/contract.ts';
 import { steps } from '../../src/scene/steps.ts';
-import { expect, expectSamePlace, expectScene, figure, placeOf, scrollToStep, settledPlace, test } from './site.ts';
+import { expect, expectScene, figure, scrollToStep, settledPlace, test } from './site.ts';
 
 const picker = { name: 'I hold a passport from' } as const;
 
@@ -23,36 +23,52 @@ test('a picked passport stays with the reader through the story', async ({ site 
   await expect(site).toHaveURL(/\?passport=CIV$/);
   await scrollToStep(site, 'your-queues');
   await expectScene(site, /passport from Côte d'Ivoire/);
-  await expect(site.locator('#your-doors')).toContainText(/Côte d.Ivoire/);
+  await expect(site.locator('#your-queues')).toContainText(/Côte d.Ivoire/);
 });
 
-test('the passport can be changed from the corner of the picture', async ({ site }) => {
+test('the passport can be changed above any headline', async ({ site }) => {
   await site.goto('?passport=TUR#your-queues');
   await expectScene(site, /passport from Türkiye/);
-  const mark = site.getByRole('button', { name: 'Türkiye, change passport' });
+  const mark = site.locator('#your-queues').getByRole('button', { name: 'Türkiye, change passport' });
   await mark.click();
-  const field = site.getByRole('combobox', picker).last();
+  const field = site.locator('#your-queues').getByRole('combobox', picker);
   await expect(field).toBeFocused();
-  const [above, below] = [(await mark.boundingBox())!, (await field.boundingBox())!];
-  expect(below.y).toBeGreaterThan(above.y + above.height);
-  expect(Math.abs(below.x - above.x)).toBeLessThan(40);
-  await site.keyboard.type('kenya');
+  await site.keyboard.type('ken');
+  const [first, page] = [(await site.locator('#your-queues').getByRole('option', { name: 'Kenya' }).boundingBox())!, site.viewportSize()!];
+  expect(first.y).toBeGreaterThan(0);
+  expect(first.y + first.height).toBeLessThan(page.height);
   await site.keyboard.press('Enter');
   await expectScene(site, /passport from Kenya/);
   await expect(site).toHaveURL(/\?passport=KEN#your-queues$/);
-  await expect(site.getByRole('button', { name: 'Kenya, change passport' })).toBeVisible();
+  await expect(site.locator('#your-queues').getByRole('button', { name: 'Kenya, change passport' })).toBeVisible();
 });
 
-test('the story follows Türkiye until the reader chooses, and says so', async ({ site }) => {
+test('the list of passports fits on the screen wherever the headline stands', async ({ site }) => {
+  await site.goto('?passport=TUR#your-queues');
+  await expectScene(site, /passport from Türkiye/);
+  const mark = site.locator('#your-queues').getByRole('button', { name: 'Türkiye, change passport' });
+  const { height } = site.viewportSize()!;
+  await mark.evaluate((button, edge) => scrollBy({ top: button.getBoundingClientRect().bottom - edge, behavior: 'instant' }), height - 8);
+  await mark.click();
+  const list = site.locator('#your-queues').getByRole('listbox');
+  await expect(site.locator('#your-queues').getByRole('combobox', picker)).toBeFocused();
+  await site.keyboard.type('a');
+  await expect(list).toBeVisible();
+  const { y, height: size } = (await list.boundingBox())!;
+  expect(y + size).toBeLessThanOrEqual(height);
+});
+
+test('the story follows Türkiye until the reader chooses, and says which bar that is', async ({ site }) => {
   await site.goto('');
-  await expect(site.getByText('Until you choose, the story follows Türkiye')).toBeVisible();
+  await expect(site.locator('header')).toContainText('The orange one is Türkiye.');
+  await expect(site.locator('header')).not.toContainText(/until you choose/i);
   await scrollToStep(site, 'your-queues');
   await expectScene(site, /passport from Türkiye/);
   await expect(site).toHaveURL(/visa-map\/#your-queues$/);
 });
 
 test('a country in the story can be read but not chosen', async ({ site }) => {
-  await site.goto('?passport=TUR#afghanistan-tiles');
+  await site.goto('?passport=TUR#two-passports');
   await expectScene(site, /to Türkiye and to Afghanistan/);
   await settledPlace(site, 'BRA');
   await site.locator('[data-iso3="BRA"]').click();
@@ -157,8 +173,7 @@ test('only the years that can answer the question are on offer', async ({ site }
   const years = site.getByRole('group', { name: 'Rules of' }).getByRole('radio');
   await site.goto('?passport=TUR&layout=by-access&colour=access#explore');
   await openControls(site);
-  await expect(years).toHaveCount(snapshots.filter(({ reconstructed }) => !reconstructed).length);
-  await expect(site.getByRole('radio', { name: '2014', exact: true })).toHaveCount(0);
+  await expect(years).toHaveCount(snapshots.length);
   await site.getByRole('radio', { name: 'Ranking' }).check();
   await expect(years).toHaveCount(snapshots.filter(({ comparable }) => comparable.opensDoor).length);
   await expect(site.getByRole('radio', { name: '2019', exact: true })).toHaveCount(0);
@@ -289,10 +304,18 @@ test('reduced motion places countries at once', async ({ site }) => {
   await site.emulateMedia({ reducedMotion: 'reduce' });
   await site.goto('');
   await expectScene(site, /^The world by/);
+  const places = await site.locator('[data-iso3="BRA"]').evaluateHandle((country) => {
+    const seen: string[] = [];
+    new MutationObserver(() => seen.push(country.getAttribute('transform')!)).observe(country, { attributeFilter: ['transform'] });
+    return seen;
+  });
   await scrollToStep(site, 'passports-ranked');
   await expectScene(site, /^Bars ranked/);
-  const atOnce = await placeOf(site, 'BRA');
-  expectSamePlace(await settledPlace(site, 'BRA'), atOnce);
+  await settledPlace(site, 'BRA');
+  // One place for the scene, and one more if the picture then gets more room on a phone. A move would take dozens.
+  const count = await places.evaluate((seen) => new Set(seen).size);
+  expect(count).toBeGreaterThan(0);
+  expect(count).toBeLessThanOrEqual(2);
 });
 
 for (const [width, height] of [[360, 640], [640, 360], [568, 320]]) {

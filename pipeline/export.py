@@ -38,9 +38,8 @@ def describe(snapshot):
     }
     if "commit" in source:
         described["sourceCommit"] = source["commit"]
-    for key in ("correctedCorridors", "reconstructed"):
-        if key in snapshot:
-            described[key] = snapshot[key]
+    if "correctedCorridors" in snapshot:
+        described["correctedCorridors"] = snapshot["correctedCorridors"]
     return described
 
 

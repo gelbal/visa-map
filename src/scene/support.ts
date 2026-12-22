@@ -7,16 +7,11 @@ import { LATEST, type Colour, type Layout, type Scene } from './scene.ts';
 const LAYOUTS_ABOUT_OPEN_DOORS: Layout[] = ['by-doors', 'by-people', 'by-balance', 'by-relation', 'by-comparison', 'matrix'];
 const COLOURS_ABOUT_OPEN_DOORS: Colour[] = ['openness', 'relation', 'comparison'];
 
-/** Rebuilt rules are good enough to find groups with, but not to quote one by one. */
-const LAYOUTS_ABOUT_GROUPS: Layout[] = ['by-community', 'map', 'tiles', 'by-region'];
-const COLOURS_ABOUT_GROUPS: Colour[] = ['community', 'community-in-2014'];
-
 /** Whether the data of a date can answer what a view asks. */
 export function canShow({ layout, colour }: Scene, snapshot: string, data: Dataset): boolean {
   if (layout === 'by-year') return false;
   const needsGroups = layout === 'by-community' || layout === 'matrix' || colour === 'community';
   if (needsGroups && !data.communities(snapshot)) return false;
-  if (data.snapshot(snapshot).reconstructed) return LAYOUTS_ABOUT_GROUPS.includes(layout) && COLOURS_ABOUT_GROUPS.includes(colour);
   const isAboutOpenDoors = LAYOUTS_ABOUT_OPEN_DOORS.includes(layout) || COLOURS_ABOUT_OPEN_DOORS.includes(colour);
   return !isAboutOpenDoors || data.snapshot(snapshot).comparable.opensDoor;
 }

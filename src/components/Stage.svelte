@@ -1,5 +1,5 @@
 <!--
-ABOUTME: The pinned part of the page: the picture, whose passport is orange, and one way into the explorer.
+ABOUTME: The pinned part of the page: the picture and one way into the explorer.
 ABOUTME: Measures the space it has and hands the current scene to the figure.
 -->
 <script lang="ts">
@@ -8,7 +8,6 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
   import type { Site } from '../data/load.ts';
   import { EXPLORER } from '../scene/steps.ts';
   import type { SceneStore } from '../scene/store.svelte.ts';
-  import ReaderMark from './ReaderMark.svelte';
   import WorldFigure from './WorldFigure.svelte';
 
   let { site, store }: { site: Site; store: SceneStore } = $props();
@@ -39,12 +38,6 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
 
 <div class={['panel', { low: scene.layout === 'map' && !isExploring, exploring: isExploring }]}>
   <div class="bar">
-    <ReaderMark
-      countries={data.countries}
-      reader={store.reader}
-      following={data.country(store.passport)}
-      onpick={(iso3) => store.choosePassport(iso3)}
-    />
     {#if isExploring}
       <p class="title">{sceneTitle(scene, data)}</p>
     {:else}
@@ -80,8 +73,7 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
 
   .bar {
     display: flex;
-    gap: 1rem;
-    justify-content: space-between;
+    justify-content: end;
     align-items: center;
     min-height: 2.75rem;
   }
@@ -127,14 +119,8 @@ ABOUTME: Measures the space it has and hands the current scene to the figure.
       font-size: 0.85rem;
     }
 
-    .exploring .bar {
-      flex-wrap: wrap;
-      gap: 0 1rem;
-    }
-
     .title {
       width: 100%;
-      margin-bottom: 0.35rem;
       font-size: 0.85rem;
       text-align: left;
     }

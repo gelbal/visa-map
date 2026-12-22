@@ -1,10 +1,10 @@
 # Who lets whom in
 
-Communities by visa relations: an interactive story about which countries let each other's citizens in, for 199 passports.
+An interactive story about the visa rules between 199 countries, and the groups they form.
 
-Choose a passport and it stays marked in orange from the first picture to the last. The story goes from your own open doors, to how other passports compare, to the groups of countries that open their doors to each other. It ends in an explorer where you can ask your own questions.
+Choose a passport and it stays marked in orange from the first picture to the last. The story goes from your own open doors, to how any other passport compares, to the groups of countries that open their doors to each other. It ends in an explorer where you can ask your own questions.
 
-The first version was made in August 2014 with D3 v3 and jQuery. It is kept in [`legacy/2014`](legacy/2014) and still runs.
+This is a [Fırat Gelbal](https://fgelbal.com) project. It grew out of a preliminary study from August 2014, which is kept in [`legacy/2014`](legacy/2014) and still runs.
 
 ## Run it
 

@@ -4,7 +4,7 @@ import type { Iso3 } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
 import { comparisonLabel, NO_GROUP, NO_GROUPS_KNOWN, relationLabel, relationSummary } from '../data/facts.ts';
 import type { Camera, WorldMap } from '../geometry/world.ts';
-import { FIRST_YEAR, isLit, type Scene } from '../scene/scene.ts';
+import { isLit, type Scene } from '../scene/scene.ts';
 import { hasLegend, legendFor, type LegendContent } from '../colour/legend.ts';
 import { mostImportant, pictureBalance, pictureBars, pictureYears, textSizes, type Picture } from './chart-pictures.ts';
 import { drawNames, frame, pin, rectOf, segment, type Stroke, type Words } from './drawing.ts';
@@ -12,7 +12,7 @@ import { DETAIL_SIZE, packGroups, type Group } from './groups.ts';
 import { LINE_HEIGHT, overlap, placeLabels, textWidth, wrapText, type Rect } from './labels.ts';
 import { layMap } from './map.ts';
 import { layMatrix, type MatrixPlan } from './matrix.ts';
-import { between, blendPlacements, isLow, isNarrow, type Box, type Placement } from './placement.ts';
+import { ABSENT, between, blendPlacements, isLow, isNarrow, type Box, type Placement } from './placement.ts';
 import tileGrid from './tile-grid.json' with { type: 'json' };
 import { layTiles, type TileGrid } from './tiles.ts';
 
@@ -34,9 +34,9 @@ const LEGEND = { padding: 11, line: 22.5, text: 15.3, swatch: 25, gap: 20 };
 const LOW_LEGEND = { padding: 7, line: 17, text: 11.2, swatch: 21, gap: 20 };
 
 /** How high the entries of a legend are once they are wrapped, by the same estimate of text that places names. */
-export function legendHeight({ title, entries }: LegendContent, box: Box): number {
+export function legendHeight({ entries }: LegendContent, box: Box): number {
   const sizes = isLow(box) ? LOW_LEGEND : LEGEND;
-  const widths = [...(title ? [textWidth(title, sizes.text)] : []), ...entries.map(({ text }) => sizes.swatch + textWidth(text, sizes.text))];
+  const widths = entries.map(({ text }) => sizes.swatch + textWidth(text, sizes.text));
   if (widths.length === 0) return 0;
   let [lines, used] = [1, 0];
   for (const entry of widths) {
@@ -189,7 +189,7 @@ function arrow(from: Placement, to: Placement, relation: 'both' | 'out' | 'in'):
 
 function pictureGroups(scene: Scene, data: Dataset, box: Box): Picture {
   const { places, labels, labelSize } = packGroups(groupsOf(scene, data), box);
-  const placements = data.codes.map((iso3) => places.get(iso3)!);
+  const placements = data.codes.map((iso3) => places.get(iso3) ?? ABSENT);
   const detailSize = labelSize * DETAIL_SIZE;
   const words = labels.flatMap(({ text, count, x, y, detail }): Words[] => [
     { kind: 'group', text, count, x, y, size: labelSize },
@@ -271,28 +271,26 @@ function stack(wanted: number[], heights: number[], end: number): number[] {
   return tops;
 }
 
+/** A list about one country, or about two, leaves them out: the words beside the picture name them. */
 function groupsOf(scene: Scene, data: Dataset): Group[] {
   const { layout, subject, other, snapshot, direction, spotlight, colour } = scene;
-  const own = { text: data.country(subject).name, members: [subject], isSubject: true };
   switch (layout) {
     case 'by-access': {
       const queues = data.queues(snapshot, subject, direction);
-      return [own, ...queues.map(({ code, members }) => ({ text: data.category(code).label, members }))];
+      return queues.map(({ code, members }) => ({ text: data.category(code).label, members }));
     }
     case 'by-relation': {
       const relations = data.relations(snapshot, subject);
-      return [own, ...relations.map(({ relation, members }) => ({ text: relationLabel(relation, scene, data), members }))];
+      return relations.map(({ relation, members }) => ({ text: relationLabel(relation, scene, data), members }));
     }
     case 'by-comparison': {
-      const pair = { text: `${own.text} and ${data.country(other!).name}`, members: [subject, other!], isSubject: true };
       const groups = data.comparison(snapshot, subject, other!, direction);
-      return [pair, ...groups.map(({ relation, members }) => ({ text: comparisonLabel(relation, scene, data), members }))];
+      return groups.map(({ relation, members }) => ({ text: comparisonLabel(relation, scene, data), members }));
     }
     case 'by-community': {
       const found = data.communities(snapshot);
       if (!found) return [{ text: NO_GROUPS_KNOWN, members: data.codes }];
       const groups = [...found.groups.map(({ label, members }) => ({ text: label, members })), { text: NO_GROUP, members: found.ungrouped }];
-      if (colour === 'community-in-2014') return groups.map((group) => moversFirst(group, scene, data));
       if (colour === 'relation') return groups.map((group) => sortByRelation(group, scene, data));
       if (spotlight.length > 0) return groups.map((group) => spotlightFirst(group, spotlight, data));
       return groups;
@@ -309,14 +307,6 @@ function sortByRelation({ text, members }: Group, scene: Scene, data: Dataset): 
   const order = [undefined, 'both', 'out', 'in', 'neither', 'unknown'];
   const rank = (iso3: Iso3) => order.indexOf(data.relation(scene.snapshot, scene.subject, iso3));
   return { text, members: members.toSorted((a, b) => rank(a) - rank(b)), detail: relationSummary(members, scene, data) };
-}
-
-/** Countries that were in another group in the first year stand first, by the group they came from. Their colour says which. */
-function moversFirst({ text, members }: Group, { snapshot }: Scene, data: Dataset): Group {
-  const now = data.communities(snapshot)!.groups.find(({ label }) => label === text)?.id;
-  const moved = members.filter((iso3) => data.groupOf(FIRST_YEAR, iso3)?.id !== now);
-  const byOrigin = Map.groupBy(moved, (iso3) => data.groupOf(FIRST_YEAR, iso3)?.id);
-  return { text, members: [...[...byOrigin.values()].flat(), ...members.filter((iso3) => !moved.includes(iso3))] };
 }
 
 function spotlightFirst({ text, members }: Group, spotlight: readonly Iso3[], data: Dataset): Group {

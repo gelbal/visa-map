@@ -1,7 +1,8 @@
-// ABOUTME: Holds the reader's place in the story, their passport and an optional detour.
-// ABOUTME: The scene is computed from those three, never patched step by step.
+// ABOUTME: Holds the reader's place in the story, their passport, the one they compare it with and an optional detour.
+// ABOUTME: The scene is computed from those, never patched step by step.
 import type { Iso3 } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
+import { defaultOther } from './examples.ts';
 import { DEFAULT_PASSPORT, type Scene, type SceneChange } from './scene.ts';
 import type { Step } from './steps.ts';
 import { settle } from './support.ts';
@@ -13,6 +14,8 @@ export interface Place {
   reader: Iso3 | null;
   /** The scene the reader built with the controls. It lasts until they reach another step. */
   detour: Scene | null;
+  /** The country the reader picked to compare with in the story, or null for the one the story picks. */
+  compared: Iso3 | null;
   /** The step from which the reader jumped into the explorer. The browser's history keeps it, the link does not. */
   cameFrom?: string | null;
 }
@@ -27,6 +30,7 @@ export class SceneStore {
   cameFrom = $state<string | null>(null);
   reader = $state<Iso3 | null>(null);
   detour = $state.raw<Scene | null>(null);
+  compared = $state<Iso3 | null>(null);
 
   constructor(steps: Step[], data: Dataset, place: Place) {
     this.steps = steps;
@@ -35,15 +39,16 @@ export class SceneStore {
   }
 
   /** Comes back to a place in one go, as from a link or with the browser's Back button. */
-  goTo({ step, reader, detour, cameFrom = null }: Place) {
+  goTo({ step, reader, detour, compared, cameFrom = null }: Place) {
     this.step = step ?? this.steps[0].id;
     this.reader = reader;
     this.detour = detour;
+    this.compared = compared;
     this.cameFrom = cameFrom;
   }
 
   get scene(): Scene {
-    return settle(this.detour ?? this.find(this.step).scene(this.passport, this.data), this.data);
+    return settle(this.detour ?? this.find(this.step).scene(this.passport, this.data, this.other), this.data);
   }
 
   /** The passport to follow. */
@@ -51,10 +56,15 @@ export class SceneStore {
     return this.reader ?? DEFAULT_PASSPORT;
   }
 
-  /** Everything needed to come back to this exact view. The opening view needs no step. */
+  /** The passport the story compares with. A choice that equals the reader's own passport has to wait until they change it. */
+  get other(): Iso3 {
+    return this.compared && this.compared !== this.passport ? this.compared : defaultOther(this.passport, this.data);
+  }
+
+  /** Everything needed to come back to this exact view, as it is on screen. The opening view needs no step. */
   get place(): Place {
     const step = this.step === this.steps[0].id ? null : this.step;
-    return { step, reader: this.reader, detour: this.detour };
+    return { step, reader: this.reader, detour: this.detour && this.scene, compared: this.compared };
   }
 
   get isDetour(): boolean {
@@ -75,6 +85,10 @@ export class SceneStore {
     const isAboutReader = this.detour.subject === this.detour.reader;
     const subject = isAboutReader ? this.passport : this.detour.subject;
     this.detour = { ...this.detour, reader: this.passport, subject };
+  }
+
+  compareWith(iso3: Iso3 | null) {
+    this.compared = iso3;
   }
 
   /** A change may be spread from a complete scene, so the reader is set last: only `choosePassport` changes them. */

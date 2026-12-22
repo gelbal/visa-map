@@ -143,6 +143,19 @@ test('is one tab stop, and arrow keys walk from country to country', async () =>
   expect(onpick).toHaveBeenCalledExactlyOnceWith('CHE');
 });
 
+test('a list leaves out the country it is about, also for the keyboard', async () => {
+  const { show } = await renderFigure({ layout: 'by-access', colour: 'access' }, { reader: 'AFG' });
+  await expect.poll(() => getComputedStyle(country('AFG')).display).toBe('none');
+  expect(country('BRA').querySelector('text')?.textContent.trim()).toBe('BRA');
+  await userEvent.tab();
+  const [first] = site.data.queues('latest', 'AFG')[0].members;
+  await expect.element(page.getByRole('tooltip')).toMatchTextContent(new RegExp(`^${site.data.country(first).name}`));
+  await userEvent.keyboard('a');
+  await expect.element(page.getByRole('tooltip')).toMatchTextContent(/^A(?!fghanistan)/);
+  await show({ layout: 'tiles' });
+  await expect.poll(() => getComputedStyle(country('AFG')).display).not.toBe('none');
+});
+
 test('snaps to a small state when the pointer is close to its dot', async () => {
   const { onpick } = await renderFigure();
   const { x, y } = position('MUS');
@@ -200,4 +213,20 @@ test('arrow keys walk through the grid, and every pair is announced', async () =
   await expect.poll(announced).not.toContain('Türkiye to Germany');
   await userEvent.keyboard('{Enter}');
   expect(onpickpair).toHaveBeenCalledExactlyOnceWith(expect.not.stringMatching('TUR'), 'DEU');
+});
+
+test('forgets a country that a new list leaves out', async () => {
+  const { show } = await renderFigure({ layout: 'by-comparison', colour: 'comparison', other: 'DEU' });
+  const list = page.getByRole('listbox').element();
+  const { left, top } = list.getBoundingClientRect();
+  await expect.poll(() => position('JPN').x).toBeGreaterThan(left);
+  const { x, y } = position('JPN');
+  list.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y, bubbles: true }));
+  await expect.poll(() => list.getAttribute('aria-activedescendant')).toMatch(/-JPN$/);
+  await show({ layout: 'by-comparison', colour: 'comparison', other: 'JPN' });
+  await expect.poll(() => list.getAttribute('aria-activedescendant')).toBeNull();
+  await expect.poll(() => country('JPN').getAttribute('display')).toBe('none');
+  list.dispatchEvent(new PointerEvent('pointermove', { clientX: left + 4, clientY: top + 4, bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(list.getAttribute('aria-activedescendant')).toBeNull();
 });

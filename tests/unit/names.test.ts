@@ -2,9 +2,8 @@
 // ABOUTME: The names must agree with the findings that the story quotes.
 import { describe, expect, it } from 'vitest';
 import { Dataset } from '../../src/data/dataset.ts';
-import { sceneFor, type Scene } from '../../src/scene/scene.ts';
+import { LATEST, sceneFor, type Scene } from '../../src/scene/scene.ts';
 import { namedIn, SMALL_PLACE } from '../../src/scene/names.ts';
-import { keptDoors } from '../../src/scene/examples.ts';
 import { steps } from '../../src/scene/steps.ts';
 import { communities, countries, findings, matrices, meta } from './real-data.ts';
 
@@ -60,17 +59,24 @@ describe('namedIn', () => {
     expect(list.indexOf('TUV')).toBeLessThan(list.indexOf('IRN') >= 0 ? list.indexOf('IRN') : Infinity);
   });
 
-  it('names only the small places that stay open on the map, and every one of them on the tiles after it', () => {
+  it('names only the small places that stay open when a passport is traded', () => {
     const { below } = findings['bottom-passport-small-places'].detail as { below: number };
-    const namedAt = (id: string) => namedIn(steps.find((step) => step.id === id)!.scene('TUR', data), data);
-    const kept = keptDoors('TUR', data);
+    const named = namedIn(steps.find(({ id }) => id === 'two-passports')!.scene('TUR', data), data);
     expect(SMALL_PLACE).toBe(below);
-    expect(namedAt('afghanistan-map').slice(0, 2)).toEqual(['TUR', 'AFG']);
-    expect(namedAt('afghanistan-map').slice(2).toSorted()).toEqual(kept.filter((iso3) => data.country(iso3).population < below).toSorted());
-    expect(namedAt('afghanistan-tiles').slice(2).toSorted()).toEqual(kept.toSorted());
+    expect(named.slice(0, 2)).toEqual(['TUR', 'AFG']);
+    expect(named.slice(2).toSorted()).toEqual(data.comparison(LATEST, 'TUR', 'AFG', 'out').find(({ relation }) => relation === 'both')!.members.filter((iso3) => data.country(iso3).population < below).toSorted());
+  });
+
+  it('names the countries on the map of the groups that the words beside it mention', () => {
+    const named = namedIn(steps.find(({ id }) => id === 'groups-on-the-map')!.scene('KEN', data), data);
+    expect(named).toEqual(['KEN', 'SGP', 'JPN', 'CHN', 'BRA', 'EGY', 'ISR', 'BGD', 'PER']);
+  });
+
+  it('names the places that change when two passports are nearly the same', () => {
+    expect(names({ colour: 'comparison', subject: 'BEL', other: 'ESP' })).toEqual(['TUR', 'BEL', 'ESP', 'NRU']);
   });
 
   it('does not try to name a hundred places when two strong passports are compared', () => {
-    expect(names({ layout: 'tiles', colour: 'comparison', subject: 'DEU', other: 'JPN' })).toEqual(['TUR', 'DEU', 'JPN']);
+    expect(names({ layout: 'tiles', colour: 'comparison', subject: 'DEU', other: 'ARE' })).toEqual(['TUR', 'DEU', 'ARE']);
   });
 });

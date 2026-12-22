@@ -14,12 +14,13 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
     arrangedAs, arrangements, chooseArrangement, chooseColour, chooseYear, colourNames, directionNames, startingPoints, usesDirection,
     type Arranged, type StartingPoint,
   } from '../scene/choices.ts';
-  import { baseScene, directions, FIRST_YEAR, type Colour } from '../scene/scene.ts';
+  import { baseScene, directions, type Colour } from '../scene/scene.ts';
   import { EXPLORER } from '../scene/steps.ts';
   import type { SceneStore } from '../scene/store.svelte.ts';
   import { canShow } from '../scene/support.ts';
   import Choice from './Choice.svelte';
   import PassportPicker from './PassportPicker.svelte';
+  import ReaderMark from './ReaderMark.svelte';
 
   let { site, store }: { site: Site; store: SceneStore } = $props();
 
@@ -67,6 +68,12 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
 </script>
 
 <section id={EXPLORER} data-step>
+  <ReaderMark
+    countries={data.countries}
+    reader={store.reader}
+    following={data.country(store.passport)}
+    onpick={(iso3) => store.choosePassport(iso3)}
+  />
   <h2>Explore it yourself</h2>
   <p>
     Pick a starting point, or ask your own question.
@@ -114,10 +121,8 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
         onpick={compareWith}
       />
       {#if scene.other}
-        {#if !data.snapshot(scene.snapshot).reconstructed}
-          <p>{ruleInWords(scene.subject, scene.other, scene.snapshot, data)}</p>
-          <p>{ruleInWords(scene.other, scene.subject, scene.snapshot, data)}</p>
-        {/if}
+        <p>{ruleInWords(scene.subject, scene.other, scene.snapshot, data)}</p>
+        <p>{ruleInWords(scene.other, scene.subject, scene.snapshot, data)}</p>
         {#if data.snapshot(scene.snapshot).comparable.opensDoor}
           <p>{comparisonSentence(scene.subject, scene.other, scene.snapshot, data, usesDirection(scene) ? scene.direction : 'out')}</p>
         {/if}
@@ -167,10 +172,7 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
         </button>
       {/if}
     </div>
-    <p class="aside">
-      {dateNote(scene.snapshot, data, facts)}
-      {#if scene.snapshot === FIRST_YEAR}<a href="#groups-of-2014">How we rebuilt the groups of 2014</a>{/if}
-    </p>
+    <p class="aside">{dateNote(scene.snapshot, data, facts)}</p>
   </div>
 </section>
 

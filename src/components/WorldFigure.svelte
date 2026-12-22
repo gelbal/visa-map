@@ -16,10 +16,11 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   import { PATH_SCALE } from '../geometry/morph.ts';
   import { projectWorld, type WorldTopology } from '../geometry/world.ts';
   import { arrange, blendArrangements, legendRoom } from '../layout/arrange.ts';
+  import { highlightLine } from '../layout/chart-pictures.ts';
   import { rectOf } from '../layout/drawing.ts';
   import { cellAt, moveCell, type Cell } from '../layout/matrix.ts';
-  import { CODE_SHARE, fitsCode, TILE, toTransform } from '../layout/placement.ts';
-  import { barAt, isArrowKey, nearest, nextBar, nextInDirection, nextNamed } from '../layout/pointing.ts';
+  import { CODE_SHARE, fitsCode, isPresent, TILE, toTransform } from '../layout/placement.ts';
+  import { barAt, firstPlaced, isArrowKey, nearest, nearestLine, nextBar, nextInDirection, nextNamed } from '../layout/pointing.ts';
   import type { Layout, Scene } from '../scene/scene.ts';
   import FigureWords from './FigureWords.svelte';
   import Legend from './Legend.svelte';
@@ -42,6 +43,8 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
 
   const id = $props.id();
   const POINTER_REACH = 14;
+  /** Between lines there is only paper, so the closest one answers from further away. */
+  const LINE_REACH = 40;
   const FADE_MS = 250;
   /** The whole world is a little more than twice as wide as it is high. */
   const WORLD_RATIO = 0.5;
@@ -76,11 +79,19 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
     motion.set(target, { duration: prefersReducedMotion.current ? 0 : duration });
   });
 
+  // A list can leave out the country that was pointed at.
+  $effect(() => {
+    if (activeIndex >= 0 && !isPresent(target.placements[activeIndex])) stopPointing();
+  });
+
   const isMap = $derived(scene.layout === 'map');
   const isBars = $derived(barLayouts.includes(scene.layout));
   const hasGaps = $derived(!layoutsWithoutGaps.includes(scene.layout));
-  const showsCodes = $derived(!isMap && fitsCode(target.placements[0]));
+  const showsCodes = $derived(!isMap && fitsCode(target.placements.find(isPresent)!));
   const subjectIndex = $derived(data.codes.indexOf(scene.subject));
+
+  /** A line that is pointed at is named at its end, where the other names stand, so it needs no tooltip. */
+  const highlight = $derived(target.lines && activeIndex >= 0 ? highlightLine(data.codes[activeIndex], scene, data, target, box) : undefined);
 
   /** Where the tooltip points, and what it says: a pair of countries in the grid, one country everywhere else. */
   const pointed = $derived.by(() => {
@@ -91,7 +102,7 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
       const y = top + starts[activeCell.row];
       return { x, y, heading: '', facts: pairFacts(passport, destination) };
     }
-    if (activeIndex < 0) return undefined;
+    if (activeIndex < 0 || target.lines) return undefined;
     const iso3 = data.codes[activeIndex];
     const place = target.placements[activeIndex];
     const rules = onpick && iso3 !== scene.subject ? pairFacts(scene.subject, iso3) : [];
@@ -114,12 +125,23 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
 
   function countryAt(x: number, y: number, element: Element): number {
     if (isBars) return barAt(target.placements, x);
+    if (target.lines) {
+      const { points, right } = target.lines;
+      const names = highlight?.names ?? target.lines.names;
+      const name = names.find(({ rect }) => rect.left <= x && x <= rect.right && rect.top <= y && y <= rect.bottom);
+      if (name) return data.codes.indexOf(name.iso3);
+      const inFront = [activeIndex, ...[scene.reader, ...names.map(({ iso3 }) => iso3)].map((iso3) => data.codes.indexOf(iso3))];
+      return x <= right ? nearestLine(points, x, y, LINE_REACH, inFront) : nearest(target.placements, x, y, LINE_REACH);
+    }
     const near = nearest(now.placements, x, y, POINTER_REACH);
+    const beneath = data.codes.indexOf(element.closest<SVGElement>('[data-iso3]')?.dataset.iso3 ?? '');
     // Dots win over the large country beneath them, because they are harder to hit.
-    if (near >= 0 && target.placements[near].asDot) return near;
-    const shape = element.closest<SVGElement>('[data-iso3]');
-    return shape ? data.codes.indexOf(shape.dataset.iso3!) : -1;
+    const found = near >= 0 && target.placements[near].asDot ? near : beneath;
+    return found >= 0 && isPresent(target.placements[found]) ? found : -1;
   }
+
+  /** Where the keyboard starts: at the subject, or at the top left of a list without them. */
+  const firstIndex = () => (isPresent(target.placements[subjectIndex]) ? subjectIndex : firstPlaced(target.placements));
 
   function stopPointing() {
     activeIndex = -1;
@@ -136,20 +158,22 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
       const row = target.matrix.order.indexOf(scene.subject);
       activeCell ??= { row, column: scene.other ? target.matrix.order.indexOf(scene.other) : row };
     } else if (activeIndex < 0) {
-      activeIndex = subjectIndex;
+      activeIndex = firstIndex();
     }
   }
 
   const isLetter = ({ key, ctrlKey, metaKey, altKey }: KeyboardEvent) => /^\p{L}$/u.test(key) && !ctrlKey && !metaKey && !altKey;
 
   function onkeydown(event: KeyboardEvent) {
+    const from = activeIndex < 0 ? firstIndex() : activeIndex;
     if (isArrowKey(event.key)) {
       event.preventDefault();
       if (target.matrix) activeCell = moveCell(activeCell ?? { row: 0, column: 0 }, event.key, data.codes.length);
-      else activeIndex = (isBars ? nextBar : nextInDirection)(target.placements, Math.max(activeIndex, 0), event.key);
+      else activeIndex = (isBars ? nextBar : nextInDirection)(target.placements, from, event.key);
     } else if (!target.matrix && isLetter(event)) {
       // Arrow keys go by position and can miss a country, so every one can also be found by its first letter.
-      activeIndex = nextNamed(data.countries.map(({ name }) => name), Math.max(activeIndex, 0), event.key);
+      const names = data.countries.map(({ name }, i) => (isPresent(target.placements[i]) ? name : ''));
+      activeIndex = nextNamed(names, from, event.key);
     } else if (event.key === 'Enter') {
       pick();
     } else if (event.key === 'Escape') {
@@ -227,6 +251,7 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
         aria-selected={i === subjectIndex}
         aria-label={`${country.name}${showsCodes ? `, ${country.iso3}` : ''}: ${factAbout(country.iso3, scene, data)}`}
         transform={toTransform(place)}
+        display={isPresent(place) ? undefined : 'none'}
       >
         <path
           class={['shape', { gap: hasGaps, outlined: paint.outlined, dashed: paint.dashed, ringed: paint.ringed }]}
@@ -251,11 +276,11 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
     </g>
 
     <g class={['around', { waiting: !now.settled }]} aria-hidden="true">
-      {#each now.over as { kind, d } (kind + d)}
+      {#each highlight?.over ?? now.over as { kind, d } (kind + d)}
         {#if kind === 'link'}<path class="link-casing" {d} />{/if}
         <path class={kind} {d} />
       {/each}
-      <FigureWords words={now.words} />
+      <FigureWords words={highlight?.words ?? now.words} />
     </g>
   </svg>
 
@@ -450,6 +475,27 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
     stroke: var(--selected);
     stroke-width: 3.5;
     stroke-linejoin: round;
+  }
+
+  .around .active-plate {
+    fill: var(--paper);
+  }
+
+  .active-casing {
+    stroke: var(--paper);
+    stroke-width: 9;
+    stroke-linejoin: round;
+  }
+
+  .active-line,
+  .active-reader-line {
+    stroke: var(--ink);
+    stroke-width: 4;
+    stroke-linejoin: round;
+  }
+
+  .active-reader-line {
+    stroke: var(--selected);
   }
 
   .frame {

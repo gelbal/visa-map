@@ -27,6 +27,7 @@ ABOUTME: Positions come ready from the layout; this only decides how each kind o
 
   .group,
   .name,
+  .active-name,
   .note {
     font-weight: 700;
   }
@@ -40,7 +41,8 @@ ABOUTME: Positions come ready from the layout; this only decides how each kind o
     stroke-width: 5px;
   }
 
-  .tick {
+  .tick,
+  .active-detail {
     fill: var(--quiet-ink);
   }
 </style>

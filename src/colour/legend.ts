@@ -2,7 +2,7 @@
 // ABOUTME: Every colour comes with words, so nothing depends on seeing the colour.
 import type { Dataset, RelationGroup } from '../data/dataset.ts';
 import { comparisonLabel, NO_GROUP, relationLabel } from '../data/facts.ts';
-import { FIRST_YEAR, type Scene } from '../scene/scene.ts';
+import type { Scene } from '../scene/scene.ts';
 import { accessColour, communityColour, isOnline } from './paint.ts';
 import { palette } from './palette.ts';
 
@@ -16,8 +16,6 @@ export interface LegendEntry {
 export interface LegendContent {
   /** Set for the door scale, which has steps instead of entries. */
   scaleTitle?: string;
-  /** Stands before the entries when they need an explanation. */
-  title?: string;
   entries: LegendEntry[];
 }
 
@@ -56,14 +54,6 @@ export function legendFor(scene: Scene, data: Dataset): LegendContent {
       if (layout === 'by-community') return { entries: [between] };
       return { entries: [...groupColours(snapshot, data), between] };
     }
-    case 'community-in-2014':
-      return {
-        title: `Group in ${FIRST_YEAR}`,
-        entries: [
-          ...groupColours(FIRST_YEAR, data),
-          ...(layout === 'by-community' ? [{ text: 'Dashed: between groups today', colour: palette.paper, dashed: true }] : []),
-        ],
-      };
     case 'plain':
       return NOTHING;
   }

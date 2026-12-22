@@ -10,7 +10,7 @@ CLAIMS = {
         v("one-way-share-inside") < v("one-way-share-inside-chance") * 2 / 3
     ),
     "One-way doors usually open for the passport with more doors": lambda v: v("one-way-favours-more-doors") > 50,
-    "Most people hold a passport that opens fewer doors than the middle one": lambda v: (
+    "More than half of all people live in countries whose passports open fewer doors than those of half of all countries": lambda v: (
         v("people-below-median-passport") > 50 and v("typical-person-passport") < v("median-passport")
     ),
     "Several destinations tie as the most open": lambda v: v("most-open-destination-tie") > 1,
@@ -20,12 +20,7 @@ CLAIMS = {
     "More than a third of country pairs are one-way": lambda v: v("one-way-pairs") > 100 / 3,
     "A few large groups": lambda v: 3 <= v("group-count") <= 6,
     "The groups are stronger than chance": lambda v: v("group-strength") > 0.15,
-    "The eleven countries of the scattered 2014 group are in different groups today": lambda v: (
-        v("scattered-group-2014") >= 2
-    ),
-    "Some countries changed group since 2014, and most did not": lambda v: (
-        0 < v("groups-then-and-now") < v("passport-count") / 2
-    ),
+    "The groups mostly follow the map": lambda v: v("groups-on-the-map") > 66,
     "Many of the bottom passport's doors are small places": lambda v: (
         v("bottom-passport-small-places") > v("bottom-passport") / 3
     ),

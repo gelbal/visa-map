@@ -6,14 +6,13 @@ Neither side reaches into the other. Change this file first, then both sides.
 Country identity is **ISO 3166-1 alpha-3** everywhere (`XKX` for Kosovo). Names are for display only and never used as join keys.
 
 ## `meta.json`
-`{ generatedAt, latestSnapshot, snapshots: [{ id, date, source, sourceUrl, sourceCommit?, license, comparableWithLatest, comparable: { opensDoor, visaFree }, pandemic, correctedCorridors?, reconstructed?, note }], categories: [{ code, key, label, opensDoor }] }`
+`{ generatedAt, latestSnapshot, snapshots: [{ id, date, source, sourceUrl, sourceCommit?, license, comparableWithLatest, comparable: { opensDoor, visaFree }, pandemic, correctedCorridors?, note }], categories: [{ code, key, label, opensDoor }] }`
 
 - `generatedAt` is the date of the newest data, not of the build, so rebuilding never changes a byte.
 - `comparable.opensDoor`: door counts (`F`+`A`+`T`) mean the same thing as in the latest snapshot. `comparableWithLatest` repeats this value.
-- `comparable.visaFree`: visa-free and ETA counts (`F`+`T`) mean the same thing as in the latest snapshot. True from 2018 on.
+- `comparable.visaFree`: visa-free and ETA counts (`F`+`T`) mean the same thing as in the latest snapshot. True for every snapshot at present.
 - `pandemic` is true for `2020-11`, `2021` and `2022`, when border closures hide the usual rules. Draw these apart from the others.
 - `2026-02` is the last full collection by the source. `2026-12`, the latest, is the same matrix plus the rule changes in `corrections.json`. Only `2026-12` has `correctedCorridors`, the number of corridors changed. Show that number and the date wherever a count is presented as current.
-- `2014` is rebuilt, and only it has `reconstructed`: `{ standsFor, base, baseDate, corridors, changes, sources, notCovered }`. It is the January 2018 snapshot with the rule changes in `data/changes-2014-2018.json` taken back. `corridors` is the number of routes changed back, `changes` the number of entries and `sources` the number of different links behind them. In that file `code` is the rule of January 2018 and `effective` the day the visa requirement began or ended. An exemption can therefore be older than the online registration it now needs: Canada exempted Chile in November 2014 and has asked for an eTA since March 2016. Each row of `notCovered` has a `reason` and either a `destination` or a `passport`. An unchanged rule there proves nothing. Use this snapshot for the groups only: both `comparable` values are false, and it must not enter a line over time.
 - Door counts per destination jump between years because the source moved whole destinations between visa on arrival and e-visa. Over time, use visa-free and ETA counts. If a door count must be shown over time, use the world total, from 2023 on.
 - `categories[].opensDoor` is `true`, `false` or `null`. `null` means "cannot say": never count it as open or closed.
 
@@ -36,7 +35,7 @@ One string per passport, one character per destination, in `order`. Character co
 | `R` | visa-required | Consular visa | no |
 | `N` | no-admission | Entry refused or banned | no |
 | `C` | pandemic-closure | Border closed by the pandemic, which hides the normal rule. Only in `2020-11` to `2023` | no |
-| `V` | on-arrival-or-e-visa | The source filed both under one label. Only in `2014`, `2018`, `2019`, `2020` | `null` |
+| `V` | on-arrival-or-e-visa | The source filed both under one label. Only in `2018`, `2019`, `2020` | `null` |
 | `-` | self | Passport equals destination | n/a |
 | `?` | unknown | No data. No snapshot has such a route at present | n/a |
 
@@ -44,11 +43,10 @@ One string per passport, one character per destination, in `order`. Character co
 `{ method, snapshots: { "<id>": { modularity, stability, groups: [{ id, label, members: [iso3...], confidence: { iso3: 0..1 }, makeup: { region: count } }], ungrouped: [iso3...], order: [iso3...] } } }`
 
 - Group `id` is stable across snapshots, so a colour can be tied to it: `west`, `commonwealth`, `eurasia`, `west-africa`, `gulf`, `south-asia`, `sudan-syria`. Not every group exists in every snapshot. Groups are listed largest first, and groups of equal size in the order given here.
-- `label` says where at least two thirds of the members are today, and never why the group exists. Earlier snapshots carry the same names so that a group can be followed, and there the two thirds may not hold. In `2014`, 32 of the 64 members of `commonwealth` are in the regions it is named after. Labels do not cover every member, so show the member list or `makeup` (members per UN region, largest first) next to them. Never show a group `id` on the page.
+- `label` says where at least two thirds of the members are today, and never why the group exists. Earlier snapshots carry the same names so that a group can be followed, and there the two thirds may not hold. In `2023`, 30 of the 48 members of `commonwealth` are in the regions it is named after. Labels do not cover every member, so show the member list or `makeup` (members per UN region, largest first) next to them. Never show a group `id` on the page.
 - `order` lists all 199 countries for the matrix view: group by group, largest first, then by open doors, with the ungrouped countries last.
 - `modularity` is the score of the split, where 0 is no better than chance. `stability` says how much the runs agree, where 1 is identical.
 - `confidence` is the share of runs in which the country landed with most of its group. Below the finding `method-confidence-cutoff`, a country stands between groups. `method-runs` is the number of runs.
-- The groups of `2014` come from the rebuilt rules of 7 August 2014 (see `reconstructed` below), found with the same method as every other year. They are not the groups published in 2014.
 - `ungrouped` countries have no mutual visa-free tie at all.
 - Snapshots hidden behind pandemic closures (`2020-11`, `2021`, `2022`) are absent.
 
@@ -102,10 +100,9 @@ The build stops when a claim in `pipeline/claims.py` is no longer true. When a h
 | `group-strength` | Modularity | `stability`, `shuffled` (the same for five shuffled networks) |
 | `group-robustness` | Lowest one-way share between groups under eight settings. A link is visa-free or ETA both ways, with the method's resolution at 1.0 (the one used), 0.8, 0.9, 1.1, 1.2 and 1.4. Then, at 1.0, a link is visa-free only, or includes visas on arrival. A higher resolution gives more and smaller groups | `settings` (how many), `runs` (per setting), `variants` (`resolution`, `links`, `groupSizes`, `oneWayInside`, `oneWayBetween`, `favoursGermanysGroup`) |
 | `groups-with-arrival-links` | Groups if a visa on arrival also counts as a link | `groups` |
-| `scattered-group-2014` | Groups that hold the eleven countries of the group published in 2014, today | `pairs` (among the eleven), `groupOf`, `confidence`, `twoWay` (today), `in2014` (the same three under the rebuilt rules), `opened`, `closed` (pairs that are two-way only today, or only in 2014), `inOtherReadings` (see below) |
-| `groups-then-and-now` | Countries in another group than in 2014 | `compared`, `stayed`, `moved`, `closeCalls`, `perSetting`, `changes` (see below) |
+| `groups-on-the-map` | Percent of the countries in a group whose group is the most common one in their UN subregion (`subregion` in `countries.json`). Ungrouped countries are left out everywhere | `alike`, `countries` (all that are in a group), `exceptions`, `ties` (see below) |
 | `middle-east-groups` | Groups across 16 Middle Eastern countries | `groupOf` per snapshot |
-| `original-groups-reproduced` | How closely this method rebuilds the 2014 groups from the whole 2014 file. 1 is identical | `originalSingletons` (places alone in 2014), `singletonsExplained` (those with no link) |
+| `original-groups-reproduced` | How closely this method finds the groups published in 2014 again, from the whole file of that preliminary study. 1 is identical. Its snapshot is `2018`, the first one, because the file is not published as one | `originalSingletons` (places alone in 2014), `singletonsExplained` (those with no link) |
 | `biggest-climber`, `biggest-faller` | Change in visa-free and ETA destinations since January 2018 | `ranking` with `first`, `last`, `change`, `changeWithoutWholesale` |
 | `passports-that-lost` | Passports with a lower count than in January 2018 | `passports` |
 | `china-opening` | Passports China admits visa-free or with an ETA, leaving out Hong Kong, Macao and Taiwan in every year. `passports.json` and `wholesale-destinations` include them | `series`, `without`, `out` (destinations the Chinese passport opens), `snapshots` |
@@ -114,21 +111,11 @@ The build stops when a claim in `pipeline/claims.py` is no longer true. When a h
 | `rule-mix` | Percent of corridors that need a full visa | `series` with the percent per code |
 | `definition-sensitivity` | How many of four definitions of a door support the main claims | `definitions` |
 | `turkiye` | Doors opened | `rank`, `relations` (lists), `series`, `onlyInByGroup`, `onlyOutByGroup` |
-| `legacy-disagreement` | Percent of corridors where the original 2014 file and January 2018 differ. Its snapshot is `2018`, because the file is not published as one | `compared`, `bothOpen`, `onlyIn2014`, `onlyIn2018`, `explained`, `explainedPercentByCause`, `rankAgreement` |
+| `legacy-disagreement` | Percent of corridors where the file of the 2014 study and January 2018 differ. Its snapshot is `2018`, because the file is not published as one | `compared`, `bothOpen`, `onlyIn2014`, `onlyIn2018`, `explained`, `explainedPercentByCause`, `rankAgreement` |
 | `corrected-corridors` | Corridors changed by corrections | `corridors` (all of them), `opened`, `closed`, `baseDate` (of the snapshot they correct), `inForceOnBaseDate` (corridors whose rule had already taken effect by then, so the source had missed it), `checkedUntil` |
 
-`groups-then-and-now` compares the `2014` groups with the latest ones:
+`groups-on-the-map` compares each group with the map:
 
-- `moved` lists every country whose group id differs: `iso3`, `from`, `to`, `fromConfidence`, `toConfidence`, `robust`, `ownRules`, `drivenBy`. A group is `ungrouped` when the country has no mutual tie, and its confidence is then `null`.
-- `closeCalls` lists every country, moved or stayed, for which that answer is not certain. An answer is certain when both confidences reach `method-confidence-cutoff` (or are `null`), all three other readings of 2014 put the country in the same group, and the method gives the same answer at resolution 0.9 and 1.1.
-- `robust` is true for a move that is not in `closeCalls`. State a move as a fact only when it is robust, and do not write that a country in `closeCalls` stayed.
-- `perSetting` is the number of countries in another group at each resolution. The one the site uses is `1.0`. At each resolution the groups of the two years are matched one to one so that they share as many members as possible, and a group without a match counts as a group of its own.
-- `ownRules` is true when giving the country its own rules of 2014 today, in both directions, returns it to its group of 2014. When it is false, the countries around it moved.
-- `drivenBy` lists the ids of single rule changes that return the country to its group of 2014 when they are taken back today. For most moves, none of the changes we tested was enough. We tested the entries of `data/changes-2014-2018.json` that touch the country, so changes since January 2018 were not tested. `changes` describes the ones that are listed: `id`, `effective`, `destinations`, `passports`, `sourceTitle`, `sourceUrl`.
-- `effective` is a day, a month, a year or a range written `start/end`. The range `2014-08-07/2018-01-09` means that the rule differs between the two readings and the day is not known.
-
-There are three other readings of 2014. The first takes the routes in doubt as the pages of 2014 have them. The second takes them, and the places in `notCovered`, as the original 2014 file has them. The third accepts only changes with a date: a route known only to have changed between the two readings keeps its rule of 2018. `inOtherReadings` gives the sizes of the parts the eleven fall into in each, in that order, largest part first. A country outside every group is a part of its own.
-
-The eleven are not one group in any of the four readings. Do not write that they were one group in 2014 and have since come apart.
-
-`opened` and `closed` compare 2014 with today and leave out the years between. Albania and Thailand let each other's citizens in without a visa in the snapshots of January 2025 and February 2026, and in neither 2014 nor today. Do not write that no pair opened.
+- `exceptions` lists the countries in another group than the most common one around them, by `iso3`: `iso3`, `group`, `around` (the most common group in the subregion) and `robust`.
+- `robust` is true when the confidence of the country reaches `method-confidence-cutoff` and it is in the same group at resolution 0.9 and 1.1. A group is recognised at another resolution by its anchor country (`ANCHORS` in `pipeline/communities.py`). A group without an anchor there is a different group. Name a country as an exception only when it is robust.
+- `ties` lists the subregions where two or more groups share first place. There the group with more members worldwide counts as the most common one. That choice decides which countries are listed as exceptions, and not how many, so do not name a country from these subregions as an exception, even when it is robust.

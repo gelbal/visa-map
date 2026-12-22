@@ -2,7 +2,7 @@
 // ABOUTME: The reader's passport is always orange; missing data is always an outline, never a colour.
 import type { AccessCode } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
-import { FIRST_YEAR, isLit, type Scene } from '../scene/scene.ts';
+import { isLit, type Scene } from '../scene/scene.ts';
 import { doorBands, palette } from './palette.ts';
 
 export interface Paint {
@@ -20,7 +20,7 @@ export interface Paint {
 
 /** One paint per country, in the order of countries.json. */
 export function paintCountries(scene: Scene, data: Dataset): Paint[] {
-  const { reader, subject, other, snapshot, direction } = scene;
+  const { layout, colour, reader, subject, other, snapshot, direction } = scene;
   const colourOf = colourRule(scene, data);
   return data.codes.map((iso3) => {
     const isReader = iso3 === reader;
@@ -28,18 +28,13 @@ export function paintCountries(scene: Scene, data: Dataset): Paint[] {
     const fill = isReader ? palette.selected : (colourOf(iso3) ?? palette.unknown);
     return {
       fill,
-      hatched: !isReader && scene.colour === 'access' && isOnline(data.rule(direction, snapshot, subject, iso3)),
+      hatched: !isReader && colour === 'access' && isOnline(data.rule(direction, snapshot, subject, iso3)),
       outlined: fill === palette.unknown && !isSubject,
       ringed: isSubject && !isReader,
-      dashed: showsGroups(scene) && data.isBetweenGroups(snapshot, iso3),
+      dashed: colour === 'community' && layout !== 'matrix' && data.isBetweenGroups(snapshot, iso3),
       faded: !isLit(iso3, scene),
     };
   });
-}
-
-/** Groups of today, by place or by colour. */
-function showsGroups({ layout, colour }: Scene): boolean {
-  return layout !== 'matrix' && (colour === 'community' || (colour === 'community-in-2014' && layout === 'by-community'));
 }
 
 export function doorColour(doors: number): string {
@@ -59,9 +54,8 @@ function colourRule({ colour, subject, other, snapshot, direction }: Scene, data
       return (iso3) => palette.relation[data.relation(snapshot, subject, iso3) ?? 'unknown'];
     case 'comparison':
       return (iso3) => palette.relation[data.compared(snapshot, subject, other!, iso3, direction) ?? 'unknown'];
-    case 'community':
-    case 'community-in-2014': {
-      const found = data.communities(colour === 'community' ? snapshot : FIRST_YEAR);
+    case 'community': {
+      const found = data.communities(snapshot);
       if (!found) return () => undefined;
       const groupOf = new Map(found.groups.flatMap(({ id, members }) => members.map((iso3) => [iso3, id])));
       return (iso3) => (groupOf.has(iso3) ? communityColour(groupOf.get(iso3)!) : palette.ungrouped);

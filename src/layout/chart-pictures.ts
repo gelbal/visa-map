@@ -6,9 +6,9 @@ import { namedIn } from '../scene/names.ts';
 import type { Scene } from '../scene/scene.ts';
 import { layBars } from './bars.ts';
 import { drawNames, frame, rectOf, rectOfWords, segment, type Stroke, type Words } from './drawing.ts';
-import { placeLabels, type Name, type Rect } from './labels.ts';
+import { overlap, placeLabels, textWidth, type Name, type PlacedName, type Rect } from './labels.ts';
 import { layLines } from './lines.ts';
-import { isLow, isNarrow, type Box, type Placement } from './placement.ts';
+import { isLow, isNarrow, type Box, type Placement, type Point } from './placement.ts';
 import { layScatter } from './scatter.ts';
 
 export interface Picture {
@@ -21,7 +21,11 @@ export interface Picture {
   words: Words[];
   /** Lowest edge of the picture, where a legend can follow. */
   bottom: number;
+  /** Only where every country has a line: one per country, and the names that stand at the ends of some. */
+  lines?: { points: Point[][]; paths: string[]; right: number; names: NamedEnd[] };
 }
+
+type NamedEnd = PlacedName & { iso3: Iso3 };
 
 const GRID_STEP = 50;
 const MOST_NAMES_NARROW = 6;
@@ -34,37 +38,41 @@ export function pictureBars(scene: Scene, data: Dataset, box: Box): Picture {
   const { placements, plot, xAtShare } = layBars(values, weights, box);
   const { small, normal } = textSizes(box);
 
-  const middle = middleOf(values, () => 1);
+  const middle = halfwayIn(values, () => 1);
   const guides = [
     {
       x: placements[middle].x,
       height: byPeople ? 0.99 : 0.8,
-      title: direction === 'out' ? 'The middle passport' : 'The middle country',
+      title: 'Half of all countries',
       value: values[middle],
     },
   ];
   if (byPeople) {
-    const value = values[middleOf(values, (i) => weights[i])];
-    guides.push({ x: xAtShare(0.5), height: 0.8, title: 'The middle person', value });
-  }
-
-  const under: Stroke[] = [];
-  const words: Words[] = [];
-  const guideLines: Rect[] = [];
-  for (const { x, height, title, value } of guides) {
-    const top = plot.yOf(plot.most * height);
-    const lines = [title, direction === 'out' ? `${value} doors` : `${value} passports let in`];
-    under.push({ kind: 'guide', d: segment(x, plot.yOf(value), x, top) });
-    lines.forEach((text, i) => {
-      words.push({ kind: 'note', text, x: x - 6, y: top + normal * (0.8 + i * 1.2), size: normal, anchor: 'end' });
-    });
-    guideLines.push({ left: x - 3, right: x + 3, top, bottom: plot.yOf(value) });
+    const value = values[halfwayIn(values, (i) => weights[i])];
+    guides.push({ x: xAtShare(0.5), height: 0.8, title: 'Half of all people', value });
   }
 
   const unit = direction === 'out' ? 'open doors' : 'passports let in';
   const axis = pictureAxis(plot.yOf, plot, plot.most, unit, small);
-  const caption = byPeople ? 'Each bar is as wide as its country’s population' : 'Each bar is one passport, fewest doors first';
-  words.push(...axis.words, { kind: 'tick', text: caption, x: plot.left, y: plot.bottom + small * 1.6, size: small });
+  const ranked = direction === 'out' ? 'Each bar is one passport, fewest doors first' : 'Each bar is one country, fewest passports first';
+  const caption = byPeople ? 'Each bar is as wide as its country’s population' : ranked;
+  const words: Words[] = [...axis.words, { kind: 'tick', text: caption, x: plot.left, y: plot.bottom + small * 1.6, size: small }];
+
+  const under: Stroke[] = [];
+  const guideLines: Rect[] = [];
+  for (const { x, height, title, value } of guides) {
+    const lines = [title, `${value} ${direction === 'out' ? 'doors' : 'passports'} or fewer`];
+    const end = Math.max(x - 6, ...lines.map((text) => textWidth(text, normal)));
+    const wordsAt = (top: number) => lines.map((text, i): Words => (
+      { kind: 'note', text, x: end, y: top + normal * (0.8 + i * 1.2), size: normal, anchor: 'end' }
+    ));
+    const isFree = (top: number) => !wordsAt(top).some((own) => words.some((other) => overlap(rectOfWords(own), rectOfWords(other))));
+    let top = plot.yOf(plot.most * height);
+    while (!isFree(top) && top < plot.yOf(value)) top += normal / 4;
+    under.push({ kind: 'guide', d: segment(x, plot.yOf(value), x, top) });
+    words.push(...wordsAt(top));
+    guideLines.push({ left: x - 3, right: x + 3, top, bottom: plot.yOf(value) });
+  }
 
   const names = mostImportant(scene, data, box).map((iso3): Name => {
     const { left, right, top } = rectOf(placements[data.codes.indexOf(iso3)]);
@@ -122,7 +130,7 @@ export function pictureBalance(scene: Scene, data: Dataset, box: Box): Picture {
 
 export function pictureYears(scene: Scene, data: Dataset, box: Box): Picture {
   const series = data.codes.map((iso3) => data.noVisaSeries(iso3));
-  const { placements, plot, paths } = layLines(series, box);
+  const { placements, plot, points, paths } = layLines(series, box);
   const { small, normal } = textSizes(box);
   const named = namedIn(scene, data);
   const at = (iso3: Iso3) => data.codes.indexOf(iso3);
@@ -142,13 +150,8 @@ export function pictureYears(scene: Scene, data: Dataset, box: Box): Picture {
     kind: 'tick', text: 'Borders closed by the pandemic', x: (from + to) / 2, y: plot.top - small * 0.5, size: small, anchor: 'middle',
   };
 
-  const names = named.map((iso3): Name => {
-    const last = series[at(iso3)].at(-1)!.value;
-    return { text: `${data.country(iso3).name} ${last}`, mark: rectOf(placements[at(iso3)]) };
-  });
-  const lines = { left: 0, right: plot.right, top: 0, bottom: box.height };
-  const limits = { widest: Math.min(170, box.width - plot.right - 6), isColumn: true };
-  const drawn = drawNames(placeLabels(names, { marks: [...placements.map(rectOf), lines] }, box, normal, limits), normal);
+  const names = placeAtEnds(named, { placements, right: plot.right, avoid: placements }, data, box);
+  const drawn = drawNames(names, normal);
   const draw = (kind: Stroke['kind'], codes: Iso3[]) => codes.map((iso3): Stroke => ({ kind, d: paths[at(iso3)] }));
   return {
     placements,
@@ -162,6 +165,63 @@ export function pictureYears(scene: Scene, data: Dataset, box: Box): Picture {
     over: drawn.over,
     words: [...axis.words, caption, ...yearWords, bandWords, ...drawn.words],
     bottom: box.height,
+    lines: { points, paths, right: plot.right, names },
+  };
+}
+
+/** Names with their latest count, to the right of the lines and clear of the marks they should avoid. */
+function placeAtEnds(codes: Iso3[], { placements, right, avoid }: Ends, data: Dataset, box: Box): NamedEnd[] {
+  const labels = new Map(codes.map((iso3) => [`${data.country(iso3).name} ${data.noVisaSeries(iso3).at(-1)!.value}`, iso3]));
+  const names = [...labels].map(([text, iso3]): Name => ({ text, mark: rectOf(placements[data.codes.indexOf(iso3)]) }));
+  const lines = { left: 0, right, top: 0, bottom: box.height };
+  const limits = { widest: Math.min(170, box.width - right - 6), isColumn: true };
+  return placeLabels(names, { marks: [...avoid.map(rectOf), lines] }, box, textSizes(box).normal, limits)
+    .map((name) => ({ ...name, iso3: labels.get(name.text)! }));
+}
+
+interface Ends {
+  placements: Placement[];
+  right: number;
+  avoid: Placement[];
+}
+
+/** The picture of the years with one line in front and named at its end. Names that stand in the way of that one step back. */
+export function highlightLine(
+  iso3: Iso3, { reader }: Scene, data: Dataset, picture: Picture, box: Box,
+): Pick<Picture, 'over' | 'words'> & { names: NamedEnd[] } {
+  const { small, normal } = textSizes(box);
+  const { placements } = picture;
+  const { paths, right, names } = picture.lines!;
+  const index = data.codes.indexOf(iso3);
+  const beside = ({ rect, mark }: PlacedName) => Math.abs(rect.top + rect.bottom - mark.top - mark.bottom) / 2 < 1.5 * normal;
+  // Where there is no room nearby, the name covers some of the marks for as long as it is there, and on a very small screen the lines too.
+  const own = [placements[index]];
+  const [usual, overMarks, overLines] = [{ right, avoid: placements }, { right, avoid: own }, { right: 0, avoid: own }]
+    .map((ends) => placeAtEnds([iso3], { placements, ...ends }, data, box)[0]);
+  const placed = usual && beside(usual) ? usual : overMarks ?? overLines;
+  const [{ date, value }] = data.noVisaSeries(iso3);
+  const then = `${value} in ${date.slice(0, 4)}`;
+  const x = Math.min(placed.rect.left, box.width - textWidth(then, small));
+  const detail: Words = { kind: 'active-detail', text: then, x, y: placed.rect.bottom + small * 0.9, size: small };
+  const room = { ...placed.rect, left: x, bottom: rectOfWords(detail).bottom };
+  const others = names.filter((name) => name.iso3 !== iso3 && !overlap(name.rect, room));
+  const [drawnOthers, drawnOwn] = [others, [placed]].map((some) => drawNames(some, normal));
+  const d = paths[index];
+  return {
+    over: [
+      ...drawnOthers.over,
+      { kind: 'active-plate', d: frame(room) },
+      { kind: 'active-casing', d },
+      { kind: iso3 === reader ? 'active-reader-line' : 'active-line', d },
+      ...drawnOwn.over,
+    ],
+    words: [
+      ...picture.words.filter(({ kind }) => kind !== 'name'),
+      ...drawnOthers.words,
+      ...drawnOwn.words.map((words): Words => ({ ...words, kind: 'active-name' })),
+      detail,
+    ],
+    names: [placed, ...others],
   };
 }
 
@@ -170,9 +230,10 @@ export function textSizes(box: Box) {
   return isNarrow(box) ? { small: 12, normal: 13 } : { small: 15, normal: 17 };
 }
 
-/** A phone has room for a few names, so only the first ones on the list get a chance. */
+/** A phone has room for a few names, so only the first ones on the list get a chance. The words mention all names on the map of the groups. */
 export function mostImportant(scene: Scene, data: Dataset, box: Box): Iso3[] {
-  return namedIn(scene, data).slice(0, isNarrow(box) ? MOST_NAMES_NARROW : undefined);
+  const isGroupMap = scene.layout === 'map' && scene.colour === 'community';
+  return namedIn(scene, data).slice(0, isNarrow(box) && !isGroupMap ? MOST_NAMES_NARROW : undefined);
 }
 
 /** Horizontal grid lines from zero. The unit stands beside the highest number only. */
@@ -201,7 +262,7 @@ function steps(most: number): number[] {
 }
 
 /** The country at which half of the total weight has been counted, from the lowest value up. */
-function middleOf(values: number[], weightOf: (i: number) => number): number {
+function halfwayIn(values: number[], weightOf: (i: number) => number): number {
   const order = values.map((_, i) => i).sort((a, b) => values[a] - values[b]);
   const total = order.reduce((sum, i) => sum + weightOf(i), 0);
   let passed = 0;

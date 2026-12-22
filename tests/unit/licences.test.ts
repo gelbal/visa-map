@@ -13,6 +13,6 @@ describe('third-party-licences.txt', () => {
   });
 
   it('names the sources of the data', () => {
-    for (const name of ['passport-index-dataset', 'passport-index-data', 'Wikipedia', 'World Bank', 'Natural Earth']) expect(shipped).toContain(name);
+    for (const name of ['passport-index-dataset', 'passport-index-data', 'World Bank', 'Natural Earth']) expect(shipped).toContain(name);
   });
 });

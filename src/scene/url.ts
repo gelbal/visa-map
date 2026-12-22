@@ -1,18 +1,19 @@
 // ABOUTME: Reads and writes the reader's place as a URL, so any view can be shared or bookmarked.
-// ABOUTME: The hash is the story step (a plain anchor); the query holds the reader's passport and any detour.
+// ABOUTME: The hash is the story step (a plain anchor); the query holds the reader's passport, the one they compare it with and any detour.
 import type { Iso3 } from '../data/contract.ts';
 import { isRegionId } from '../geometry/regions.ts';
 import { baseScene, colours, directions, layouts, sceneFor, type Scene } from './scene.ts';
 import { EXPLORER } from './steps.ts';
 import type { Place } from './store.svelte.ts';
 
-const OWN_PARAMETERS = ['passport', 'country', 'with', 'layout', 'colour', 'direction', 'snapshot', 'focus', 'spotlight'];
+const OWN_PARAMETERS = ['passport', 'compare', 'country', 'with', 'layout', 'colour', 'direction', 'snapshot', 'focus', 'spotlight'];
 
-export function writeUrl(current: string, { step, reader, detour }: Place): string {
+export function writeUrl(current: string, { step, reader, detour, compared }: Place): string {
   const url = new URL(current);
   for (const name of OWN_PARAMETERS) url.searchParams.delete(name);
 
   if (reader) url.searchParams.set('passport', reader);
+  if (compared) url.searchParams.set('compare', compared);
   if (detour) {
     url.searchParams.set('layout', detour.layout);
     if (detour.subject !== detour.reader) url.searchParams.set('country', detour.subject);
@@ -34,9 +35,13 @@ export function writeUrl(current: string, { step, reader, detour }: Place): stri
 export function readUrl(href: string, stepIds: string[], isPassport: (iso3: string) => boolean): Place {
   const { searchParams: query, hash } = new URL(href);
   const step = stepIds.find((id) => id === hash.slice(1)) ?? null;
-  const passport = (query.get('passport') ?? '').toUpperCase();
-  const reader = isPassport(passport) ? passport : null;
-  return { step, reader, detour: step === EXPLORER ? readDetour(query, reader ?? baseScene.reader, isPassport) : null };
+  const passportIn = (name: string) => {
+    const iso3 = (query.get(name) ?? '').toUpperCase();
+    return isPassport(iso3) ? iso3 : null;
+  };
+  const reader = passportIn('passport');
+  const detour = step === EXPLORER ? readDetour(query, reader ?? baseScene.reader, isPassport) : null;
+  return { step, reader, detour, compared: passportIn('compare') };
 }
 
 function readDetour(query: URLSearchParams, reader: Iso3, isPassport: (iso3: string) => boolean): Scene | null {

@@ -26,9 +26,7 @@ def test_every_claim_holds():
         ("most-open-destination-tie", 1),
         ("one-way-pairs", 30.0),
         ("group-count", 12),
-        ("scattered-group-2014", 1),
-        ("groups-then-and-now", 0),
-        ("groups-then-and-now", 120),
+        ("groups-on-the-map", 66.0),
         ("open-hosts-below-median", 40.0),
     ],
 )

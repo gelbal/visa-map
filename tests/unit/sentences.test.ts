@@ -2,20 +2,18 @@
 // ABOUTME: Every sentence must read well for every passport in the data, not only for the default one.
 import { describe, expect, it } from 'vitest';
 import { nameInText } from '../../src/data/country-names.ts';
-import type { GroupChanges } from '../../src/data/contract.ts';
 import { Dataset } from '../../src/data/dataset.ts';
 import { comparisonLabel, relationLabel, relationSummary, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
 import {
-  changeSentence, closedDoors, comparisonSentence, dateNote, doorsBetweenGroups, groupSentence, inWords, moveSentence, rankSentence,
-  refusal, relationSentences, spreadInWords, welcomeSentence,
+  changeSentence, closedDoors, comparisonSentence, dateNote, doorsBetweenGroups, groupSentence, inWords, neighbourSentence,
+  rankSentence, refusal, relationSentences, welcomeSentence,
 } from '../../src/data/sentences.ts';
 import { inFull, StoryFacts } from '../../src/data/story-facts.ts';
-import { FIRST_YEAR, LATEST, sceneFor } from '../../src/scene/scene.ts';
+import { sceneFor } from '../../src/scene/scene.ts';
 import { communities, corrections, countries, findings, matrices, meta, passports } from './real-data.ts';
 
 const data = new Dataset({ meta, countries, matrices, communities });
 const facts = new StoryFacts({ findings, passports, corrections });
-const { closeCalls } = facts.detail<GroupChanges>('groups-then-and-now');
 const about = (iso3: string) => ({ name: nameInText(data.country(iso3)), counts: passports.passports[iso3] });
 const relations = (iso3: string) => relationSentences(about(iso3).name, about(iso3).counts).join(' ');
 
@@ -54,7 +52,7 @@ describe('every sentence about the reader', () => {
       welcomeSentence(name, counts),
       changeSentence(name, counts.noVisa),
       groupSentence(name, iso3, data),
-      moveSentence(name, iso3, data, facts),
+      neighbourSentence(name, iso3, data),
       ...doorsBetweenGroups(name, iso3, data),
     ];
     for (const sentence of text) {
@@ -121,27 +119,30 @@ describe('the groups of the reader', () => {
   });
 });
 
-describe('moveSentence', () => {
-  it.each(everyPassport)('says for %s whether its group is another one than in 2014', (iso3) => {
+describe('the neighbours of the reader', () => {
+  it.each(everyPassport)('are counted for %s', (iso3) => {
     const { name } = about(iso3);
-    const [then, now] = [FIRST_YEAR, LATEST].map((year) => data.groupOf(year, iso3));
-    const sentence = moveSentence(name, iso3, data, facts);
-    if (iso3 === 'SSD') return expect(sentence).toBe('The rules of 2014 for a passport from South Sudan could not be rebuilt.');
-    for (const group of [then, now]) if (group) expect(sentence).toContain(group.label);
-    expect(/ still /.test(sentence)).toBe(then?.id === now?.id);
-    expect(/no group/.test(sentence)).toBe(!then || !now);
-    expect(sentence.endsWith(' That is a close call.')).toBe(closeCalls.includes(iso3));
+    const { subregion } = data.country(iso3);
+    const others = everyPassport.filter((other) => other !== iso3 && data.country(other).subregion === subregion);
+    const own = data.groupOf('latest', iso3);
+    const alike = others.filter((other) => (own ? own.members.includes(other) : data.groupOf('latest', other)));
+    const sentence = neighbourSentence(name, iso3, data);
+    expect(sentence).toContain(own ? 'the same group' : 'is in no group');
+    const total = others.length;
+    const count = alike.length;
+    const groupless = others.filter((other) => !data.groupOf('latest', other)).length;
+    expect(/ and (one is|\w+ are) in none\.$/.test(sentence), sentence).toBe(own !== undefined && total > 1 && groupless > 0);
+    if (total === 1) expect(sentence).toMatch(count === 1 ? / is in / : / is not in /);
+    else if (count === 0) expect(sentence).toContain(`None of the ${inWords(total)} other countries in`);
+    else if (count === total) expect(sentence).toMatch(new RegExp(`all ${inWords(total)} other countries in`, 'i'));
+    else expect(sentence).toMatch(new RegExp(`of the ${inWords(total)} other countries in .*${inWords(count)}|${inWords(count)} of the ${inWords(total)} other countries in`, 'i'));
+    expect(sentence).toMatch(/^[A-Z].*\.$/);
   });
-});
 
-describe('spreadInWords', () => {
-  it('names the groups with their sizes, the largest first', () => {
-    const { groups } = data.communities(LATEST)!;
-    const [west, commonwealth, eurasia] = groups.map(({ label, members }, i) => ({ label, members: members.slice(0, 6 - 2 * i) }));
-    expect(spreadInWords([west, commonwealth])).toBe(`six are in ${west.label}, and four in ${commonwealth.label}`);
-    expect(spreadInWords([west, commonwealth, eurasia])).toBe(
-      `six are in ${west.label}, four in ${commonwealth.label}, and two in ${eurasia.label}`,
-    );
+  it('are described in plain words', () => {
+    expect(neighbourSentence('Türkiye', 'TUR', data)).toMatch(/^Of the \d+ other countries in Western Asia, \d+ are in the same group as Türkiye,? and .* in none\.$/);
+    expect(neighbourSentence('Afghanistan', 'AFG', data)).toMatch(/^Afghanistan is in no group, although .* other countries in Southern Asia are\.$/);
+    expect(neighbourSentence('Canada', 'CAN', data)).toBe('The only other country in Northern America is in the same group as Canada.');
   });
 });
 
@@ -160,9 +161,9 @@ describe('names that need an article', () => {
     const comparing = sceneFor('TUR', { subject: iso3, other, colour: 'comparison' });
     const sentences = [
       ...relationSentences(name, counts), welcomeSentence(name, counts), changeSentence(name, counts.noVisa), rankSentence(name, iso3, passports),
-      groupSentence(name, iso3, data), moveSentence(name, iso3, data, facts), ...doorsBetweenGroups(name, iso3, data), comparisonSentence(iso3, other, 'latest', data),
+      groupSentence(name, iso3, data), ...doorsBetweenGroups(name, iso3, data), comparisonSentence(iso3, other, 'latest', data),
       ruleInWords(iso3, other, 'latest', data), ruleInWords(other, iso3, 'latest', data), ruleInWords(iso3, iso3, 'latest', data),
-      ruleInWords(iso3, other, '2014', data), ruleInWords(other, iso3, '2019', data),
+      ruleInWords(iso3, other, '2018', data), ruleInWords(other, iso3, '2019', data),
       ...(['both', 'out', 'in', 'neither'] as const).flatMap((relation) => (
         [relationLabel(relation, sceneFor('TUR', { subject: iso3 }), data), comparisonLabel(relation, comparing, data)]
       )),
@@ -195,8 +196,6 @@ describe('comparisonSentence', () => {
     expect(sentence).toContain(`${both} are let in by both, ${out} by Kenya only`);
     const scene = sceneFor('KEN', { colour: 'comparison', other: 'NLD', direction: 'in' });
     expect(sceneTitle(scene, data)).toContain('which passports Kenya and the Netherlands let in');
-    const groupsThen = sceneFor('TUR', { layout: 'map', colour: 'community-in-2014' });
-    expect(sceneTitle(groupsThen, data)).toBe('The world by which countries opened their doors to each other in 2014');
   });
 });
 

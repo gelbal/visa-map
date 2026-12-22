@@ -12,8 +12,8 @@ const percent = (id: string) => `${Math.round(Number(findings[id].value))}%`;
 test('opens with the title and the question, quietly and without third parties', async ({ site }) => {
   await site.goto('');
   await expect(site.getByRole('heading', { level: 1 })).toBeInViewport();
-  await expect(site.locator('header')).toContainText('Communities by visa relations');
-  await expect(site.locator('header')).not.toContainText(/2014|2026/);
+  await expect(site.locator('header')).toContainText('The visa rules between 199 countries, and the groups they form');
+  await expect(site.locator('header')).not.toContainText(/2014|2026|ranking/);
   await expect(site.getByRole('combobox', { name: 'I hold a passport from' })).toBeInViewport();
   await expectScene(site, /^The world by how many doors each passport opens/);
   await expect(site.locator('[data-iso3]')).toHaveCount(199);
@@ -31,25 +31,105 @@ test('the first screen has a bar for every passport, and an orange one that foll
   await expect(readersBar).not.toHaveAttribute('d', before!);
 });
 
-test('the caution about travel is in the notes and nowhere else', async ({ site }) => {
+test('the picture waits below the first screen', async ({ site }) => {
+  for (const size of [{ width: 1440, height: 900 }, { width: 1440, height: 1400 }, { width: 390, height: 844 }]) {
+    await site.setViewportSize(size);
+    await site.goto('?passport=NLD');
+    await expect(figure(site)).toBeVisible();
+    expect(await site.locator('main').evaluate((main) => Math.round(main.getBoundingClientRect().top - innerHeight))).toBeGreaterThanOrEqual(0);
+  }
+});
+
+test('the notes say whose project this is and where the data comes from, without legal talk', async ({ site }) => {
   await site.goto('?passport=NLD');
-  await expect(site.locator('footer')).toContainText('It is not travel advice.');
-  await expect(site.locator('main')).not.toContainText(/embassy|travel advice|refusals, flights/);
-  await expect(site.locator('footer')).not.toContainText(/undocumented/i);
-  await expect(site.locator('footer')).toContainText(/World Bank, CC BY 4\.0/);
+  const notes = site.locator('footer');
+  await expect(notes).toContainText('This is a Fırat Gelbal project');
+  await expect(notes.getByRole('link', { name: 'Fırat Gelbal' })).toHaveAttribute('href', 'https://fgelbal.com');
+  await expect(notes).toContainText(/World Bank, CC BY 4\.0/);
+  await expect(notes).not.toContainText(/undocumented|Wikipedia,|Third-party|travel advice/i);
+  await expect(site.locator('main')).not.toContainText(/embassy|travel advice|refusals, flights|2014|the middle (passport|person)/);
+});
+
+test('every headline has the reader’s country above it, once, and no picture repeats it', async ({ site }) => {
+  await site.goto('?passport=AFG');
+  for (const { id } of steps) {
+    await expect(site.locator(`#${id}`).getByRole('button', { name: 'Afghanistan, change passport' }), id).toHaveCount(1);
+    await expect(site.locator(`#${id} h2`), id).not.toContainText(/^(The )?Afghanistan/);
+  }
+  await expect(site.locator('.stage').getByRole('button')).toHaveCount(0);
+  await scrollToStep(site, 'your-queues');
+  await expectScene(site, /passport from Afghanistan/);
+  await settledPlace(site, 'BRA');
+  await expect(site.locator('[data-iso3="AFG"]')).toBeHidden();
+  await expect(figure(site).getByText('Afghanistan', { exact: true })).toHaveCount(0);
 });
 
 test('the reader’s own country is the example in every scene that needs one', async ({ site }) => {
   await site.goto('?passport=NLD');
-  for (const id of ['afghanistan-map', 'afghanistan-tiles']) {
-    await scrollToStep(site, id);
-    await expectScene(site, /what opens to the Netherlands and to Afghanistan/);
-  }
-  await expect(site.locator('#afghanistan-map h2')).toHaveText(/^Trade your passport for an Afghan one, and \d+ of your \d+ doors stay open$/);
+  await scrollToStep(site, 'two-passports');
+  await expectScene(site, /what opens to the Netherlands and to Afghanistan/);
+  await expect(site.locator('#two-passports h2')).toHaveText(/^Trade your passport for one from Afghanistan, and \d+ doors close$/);
   await scrollToStep(site, 'two-doors');
   await expectScene(site, /whether doors are open both ways with the Netherlands/);
   await expect(site.locator('#two-doors')).toContainText('The Netherlands and the United States let each other’s citizens in.');
   await expect(site.locator('#two-doors')).not.toContainText('Türkiye');
+});
+
+test('the reader can compare with any other country, and the choice stays in the address', async ({ site }) => {
+  await site.goto('?passport=NLD#two-passports');
+  await expectScene(site, /what opens to the Netherlands and to Afghanistan/);
+  const field = site.getByRole('combobox', { name: 'Compare with' });
+  await field.fill('netherl');
+  await expect(site.locator('#two-passports').getByText('No passport matches')).toBeVisible();
+  await expect(field).toHaveAttribute('aria-expanded', 'false');
+  await field.fill('japan');
+  await site.keyboard.press('Enter');
+  await expectScene(site, /what opens to the Netherlands and to Japan/);
+  await expect(site.locator('#two-passports h2')).toContainText('one from Japan');
+  await expect(site).toHaveURL(/\?passport=NLD&compare=JPN#two-passports$/);
+
+  await scrollToStep(site, 'over-time');
+  await site.reload();
+  await scrollToStep(site, 'two-passports');
+  await expectScene(site, /what opens to the Netherlands and to Japan/);
+  await site.getByRole('button', { name: 'Clear Compare with' }).click();
+  await expectScene(site, /what opens to the Netherlands and to Afghanistan/);
+  await expect(site).toHaveURL(/\?passport=NLD#two-passports$/);
+});
+
+test('an open list of countries never makes the page wider than the screen', async ({ site }) => {
+  for (const [width, height] of [[390, 844], [360, 640], [568, 320]]) {
+    await site.setViewportSize({ width, height });
+    await site.goto('?passport=VCT#two-passports');
+    await expect(figure(site)).toBeVisible();
+    await site.getByRole('combobox', { name: 'Compare with' }).click();
+    await expect(site.getByRole('option', { name: 'Albania', exact: true })).toBeVisible();
+    expect(await site.evaluate(() => document.documentElement.scrollWidth), `${width} by ${height}`).toBe(width);
+  }
+});
+
+test('pointing at a line over the years names it at its end', async ({ site }) => {
+  await site.goto('?passport=TUR#over-time');
+  await expectScene(site, /year by year/);
+  await settledPlace(site, 'NZL');
+  const picture = figure(site);
+  const names = picture.locator('text.active-name');
+  await expect(names).toHaveCount(0);
+  const { x, y, width, height } = (await picture.boundingBox())!;
+  await site.mouse.move(x + width * 0.3, y + height * 0.5);
+  await expect(names.first()).toBeVisible();
+  await expect(picture.locator('path.active-line')).toHaveCount(1);
+  await expect(picture.locator('text.active-detail')).toHaveText(/^\s*\d+ in 2018\s*$/);
+  await expect(site.getByRole('tooltip')).toHaveCount(0);
+  await site.mouse.move(5, 5);
+  await expect(names).toHaveCount(0);
+  await picture.getByText(/^\s*Kosovo \d+/).hover();
+  await expect(names.first()).toHaveText(/^\s*Kosovo/);
+  await site.mouse.move(5, 5);
+
+  await picture.focus();
+  await site.keyboard.press('k');
+  await expect(names.first()).toHaveText(/^\s*Kazakhstan/);
 });
 
 test('every step has its words', async ({ site }) => {
@@ -62,20 +142,6 @@ test('small numbers of things are written as words', async ({ site }) => {
   await site.goto('?passport=TUR');
   const text = await site.locator('main h2, main section p, footer h2, footer h3, footer p').allInnerTexts();
   expect(text.filter((paragraph) => /\b[1-9] (places|groups|countries|parts|combinations)\b|only [1-9]\b/.test(paragraph))).toEqual([]);
-});
-
-test('the scene of 2014 and the explorer’s 2014 view lead to the note about the groups of 2014', async ({ site }) => {
-  const note = site.getByRole('heading', { name: 'The groups of 2014' });
-  await site.goto('?passport=TUR#scattered-group');
-  await site.locator('#scattered-group').getByRole('link', { name: 'How we counted' }).click();
-  await expect(note).toBeInViewport();
-
-  await site.goto('?passport=TUR&layout=by-community&colour=community&snapshot=2014#explore');
-  await expectScene(site, /2014$/);
-  const change = site.getByRole('button', { name: 'Change the picture' });
-  if (await change.isVisible()) await change.click();
-  await site.getByRole('link', { name: 'How we rebuilt the groups of 2014' }).click();
-  await expect(note).toBeInViewport();
 });
 
 test('scrolling sets the scene, forwards, backwards and in jumps', async ({ site }) => {
@@ -111,20 +177,6 @@ test('every pair of neighbouring scenes is a journey, not a jump', async ({ site
   }
 });
 
-test('a country that changed groups moves to its group of today and keeps its colour of 2014', async ({ site }) => {
-  const fill = (iso3: string) => site.locator(`[data-iso3="${iso3}"] .shape`).getAttribute('fill');
-  await site.goto('?passport=TUR#scattered-group');
-  await expectScene(site, /^Groups of countries by which countries open their doors to each other, 2014$/);
-  const before = await settledPlace(site, 'QAT');
-  const colours = [await fill('QAT'), await fill('EGY')];
-  expect(colours[0]).not.toBe(colours[1]);
-
-  await scrollToStep(site, 'groups-since-2014');
-  await expectScene(site, /^The groups of 2026, coloured by each country’s group in 2014$/);
-  expect(await settledPlace(site, 'QAT')).not.toEqual(before);
-  expect([await fill('QAT'), await fill('EGY')]).toEqual(colours);
-});
-
 test('a rushed reader ends up in the same picture as a patient one', async ({ site }) => {
   await site.goto('?passport=TUR#passports-ranked');
   await expectScene(site, /^Bars ranked/);
@@ -147,7 +199,7 @@ test('a shared link opens the exact view the reader built', async ({ site }) => 
 });
 
 test('a shared link lands on the headline, also when the passport makes the text above longer', async ({ site }) => {
-  for (const id of ['your-queues', 'people-ranked', 'scattered-group']) {
+  for (const id of ['your-queues', 'people-ranked', 'over-time']) {
     await site.goto('about:blank');
     await site.goto(`?passport=USA#${id}`);
     await expect(figure(site)).toBeVisible();
@@ -196,8 +248,7 @@ test('on a wide screen the picture waits until the words of its step are near th
 
 test('the licences ship with the site', async ({ site, request }) => {
   await site.goto('');
-  const link = site.getByRole('link', { name: 'Third-party licences and notices' });
-  const file = await request.get(new URL((await link.getAttribute('href'))!, site.url()).href);
+  const file = await request.get(new URL('third-party-licences.txt', site.url()).href);
   expect(await file.text()).toContain('Copyright (c) 2019 Ilya Ilyankou');
 });
 
@@ -208,7 +259,7 @@ test('a broken link still opens the story', async ({ site }) => {
 
 test('the version of 2014 is part of the site', async ({ site, request }) => {
   await site.goto('');
-  const link = site.getByRole('link', { name: 'that version still runs' });
+  const link = site.getByRole('link', { name: 'a preliminary study from 2014' });
   const page = await request.get(new URL((await link.getAttribute('href'))!, site.url()).href);
   expect(page.ok()).toBe(true);
   const html = await page.text();

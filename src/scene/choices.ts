@@ -26,7 +26,6 @@ export const colourNames: Partial<Record<Colour, string>> = {
   relation: 'One-way or two-way',
   comparison: 'Two passports',
   community: 'Groups',
-  'community-in-2014': 'Groups in 2014',
 };
 
 export const directionNames: Record<Direction, string> = { out: 'As a passport', in: 'As a destination' };
@@ -36,7 +35,6 @@ const laneOf: Record<Colour, Layout> = {
   relation: 'by-relation',
   comparison: 'by-comparison',
   community: 'by-community',
-  'community-in-2014': 'by-community',
   openness: 'by-doors',
   plain: 'tiles',
 };

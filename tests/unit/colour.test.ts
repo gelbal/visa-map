@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { doorBands, palette } from '../../src/colour/palette.ts';
 import { legendFor } from '../../src/colour/legend.ts';
-import { communityColour, paintCountries } from '../../src/colour/paint.ts';
+import { paintCountries } from '../../src/colour/paint.ts';
 import { Dataset } from '../../src/data/dataset.ts';
 import { colours, sceneFor, type Scene } from '../../src/scene/scene.ts';
 import { communities, countries, matrices, meta } from './real-data.ts';
@@ -64,15 +64,6 @@ describe('paintCountries', () => {
     expect(colourOf(alone, { colour: 'community', snapshot: '2021' }).outlined).toBe(true);
   });
 
-  it('keeps the colour of 2014 for a country that has changed groups since', () => {
-    const change = { colour: 'community-in-2014', layout: 'by-community' } as const;
-    const mover = data.codes.find((iso3) => data.groupOf('2014', iso3) && data.groupOf('latest', iso3)?.id !== data.groupOf('2014', iso3)!.id)!;
-    expect(colourOf(mover, change).fill).toBe(communityColour(data.groupOf('2014', mover)!.id));
-    expect(colourOf(mover, change).fill).not.toBe(colourOf(mover, { ...change, colour: 'community' }).fill);
-    const [alone] = data.communities('2014')!.ungrouped;
-    expect(colourOf(alone, change)).toMatchObject({ fill: palette.ungrouped, outlined: false });
-  });
-
   it('fades everyone outside the spotlight except the reader and the subject', () => {
     const scene = { spotlight: ['FRA'], subject: 'AFG' };
     expect(colourOf('FRA', scene).faded).toBe(false);
@@ -92,16 +83,6 @@ describe('legendFor', () => {
       ['Open to both', 'Open to the Netherlands only', 'Open to neither'],
     );
     expect(texts({ layout: 'matrix', colour: 'community' }, 'TUR')).toHaveLength(4);
-  });
-
-  it('says which year the colours are from when the places are from another', () => {
-    const { title, entries } = legendFor(sceneFor('TUR', { layout: 'by-community', colour: 'community-in-2014' }), data);
-    expect(title).toBe('Group in 2014');
-    expect(entries.map(({ text }) => text)).toEqual(
-      [...data.communities('2014')!.groups.map(({ label }) => label), 'In no group', 'Dashed: between groups today'],
-    );
-    expect(colourOf('UKR', { layout: 'by-community', colour: 'community-in-2014' }).dashed).toBe(true);
-    expect(colourOf('FRA', { layout: 'by-community', colour: 'community-in-2014' }).dashed).toBe(false);
   });
 });
 

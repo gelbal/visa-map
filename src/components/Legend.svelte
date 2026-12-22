@@ -20,7 +20,6 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
   </div>
 {:else}
   <ul>
-    {#if content.title}<li class="title">{content.title}</li>{/if}
     {#each content.entries as { text, colour, hatched, dashed } (text)}
       <li>
         <span
@@ -53,10 +52,6 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
     display: flex;
     align-items: center;
     gap: 0.4rem;
-  }
-
-  .title {
-    font-weight: 700;
   }
 
   .scale {

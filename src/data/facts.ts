@@ -1,6 +1,6 @@
 // ABOUTME: Says in words what a country's place and colour mean in a scene.
 // ABOUTME: The tooltip, the screen-reader labels, and the group headings all use these words.
-import { FIRST_YEAR, type Scene } from '../scene/scene.ts';
+import type { Scene } from '../scene/scene.ts';
 import type { Iso3 } from './contract.ts';
 import { capitalised, nameInText } from './country-names.ts';
 import type { Dataset, Relation } from './dataset.ts';
@@ -45,10 +45,6 @@ export function factAbout(iso3: Iso3, scene: Scene, data: Dataset): string {
     }
     case 'community':
       return groupIn(snapshot, iso3, data);
-    case 'community-in-2014': {
-      const [then, now] = [FIRST_YEAR, snapshot].map((year) => groupIn(year, iso3, data));
-      return then === now ? `${now}, as in ${FIRST_YEAR}` : `${now}. In ${FIRST_YEAR}: ${then}`;
-    }
   }
 }
 
@@ -121,8 +117,6 @@ export function sceneTitle({ layout, colour, subject, other, direction, snapshot
   if (layout === 'by-balance') return `Doors each passport opens against passports each country lets in, ${date}`;
   if (layout === 'by-year') return 'Places each passport enters without a visa, year by year';
 
-  if (colour === 'community-in-2014' && layout === 'by-community') return `The groups of ${date}, coloured by each country’s group in ${FIRST_YEAR}`;
-
   const topic = {
     plain: 'country',
     openness: isOut ? 'how many doors each passport opens' : 'how many passports each country lets in',
@@ -130,7 +124,6 @@ export function sceneTitle({ layout, colour, subject, other, direction, snapshot
     relation: `whether doors are open both ways with ${name}`,
     comparison: isOut ? `what opens to ${name} and to ${second}` : `which passports ${name} and ${second} let in`,
     community: 'which countries open their doors to each other',
-    'community-in-2014': `which countries opened their doors to each other in ${FIRST_YEAR}`,
   }[colour];
   const arrangement = {
     map: 'The world by',
@@ -143,7 +136,5 @@ export function sceneTitle({ layout, colour, subject, other, direction, snapshot
     'by-doors': 'Bars ranked by',
     'by-people': 'Bars as wide as populations, ranked by',
   }[layout];
-  // These colours name their own year.
-  if (colour === 'community-in-2014') return `${arrangement} ${topic}`;
   return `${arrangement} ${topic}, ${date}`;
 }

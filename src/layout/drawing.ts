@@ -6,6 +6,7 @@ import { TILE, type Placement } from './placement.ts';
 export type StrokeKind =
   | 'band' | 'grid' | 'axis' | 'guide' | 'leader' | 'pin'
   | 'line' | 'named-line' | 'reader-line'
+  | 'active-plate' | 'active-casing' | 'active-line' | 'active-reader-line'
   | 'link' | 'frame';
 
 export interface Stroke {
@@ -14,7 +15,7 @@ export interface Stroke {
   d: string;
 }
 
-export type WordsKind = 'group' | 'detail' | 'tick' | 'note' | 'name' | 'share';
+export type WordsKind = 'group' | 'detail' | 'tick' | 'note' | 'name' | 'share' | 'active-name' | 'active-detail';
 
 export interface Words {
   kind: WordsKind;

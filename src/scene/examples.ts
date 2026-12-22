@@ -1,4 +1,4 @@
-// ABOUTME: Picks the examples that the story shows each reader: one door of each kind, and a passport to trade with.
+// ABOUTME: Picks the examples that the story shows each reader: one door of each kind, and a passport to compare with.
 // ABOUTME: The data decides, so every example is true for the passport the reader chose.
 import type { Iso3 } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
@@ -40,15 +40,9 @@ function tileDistance(a: Iso3, b: Iso3): number {
   return Math.hypot(grid[a][0] - grid[b][0], grid[a][1] - grid[b][1]);
 }
 
-/** Everyone trades their own passport for an Afghan one. For Afghans the trade starts from the top passport. */
-export function tradeFor(reader: Iso3, data: Dataset): { from: Iso3; to: Iso3 } {
-  return { from: reader === FEWEST_DOORS ? topPassport(reader, data) : reader, to: FEWEST_DOORS };
-}
-
-/** The doors that stay open after the trade. */
-export function keptDoors(reader: Iso3, data: Dataset): Iso3[] {
-  const { from, to } = tradeFor(reader, data);
-  return data.comparison(LATEST, from, to, 'out').find(({ relation }) => relation === 'both')!.members;
+/** The passport to compare with until the reader picks one: the one with the fewest doors, or for its holders the one with the most. */
+export function defaultOther(reader: Iso3, data: Dataset): Iso3 {
+  return reader === FEWEST_DOORS ? topPassport(reader, data) : FEWEST_DOORS;
 }
 
 /** The passport that opens the most doors, apart from the one it will be compared with. */

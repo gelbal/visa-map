@@ -8,14 +8,11 @@ export interface Group {
   members: string[];
   /** A second, lighter text under the name. */
   detail?: string;
-  /** Is the country the scene is about, so its size says nothing. */
-  isSubject?: boolean;
 }
 
 export interface GroupLabel {
   text: string;
-  /** Missing for a group that is only the country the scene is about. */
-  count?: number;
+  count: number;
   /** Start of the label's baseline. */
   x: number;
   y: number;
@@ -75,7 +72,7 @@ function pack(groups: Group[], box: Box, cell: number, columns: number, labelSiz
   let column = 0;
   let bottom = 0;
 
-  for (const { text, members, detail = '', isSubject } of groups) {
+  for (const { text, members, detail = '' } of groups) {
     const lines = detail ? wrapText(detail, columnWidth, labelSize * DETAIL_SIZE) : [];
     const labelHeight = nameHeight + lines.length * labelSize * DETAIL_LINE;
     const height = labelHeight + Math.ceil(members.length / perRow) * cell;
@@ -87,7 +84,7 @@ function pack(groups: Group[], box: Box, cell: number, columns: number, labelSiz
 
     const left = column * (columnWidth + columnGap);
     const top = bottom + labelHeight;
-    labels.push({ text, count: isSubject ? undefined : members.length, x: left, y: top - labelHeight + nameHeight * 0.7, detail: lines });
+    labels.push({ text, count: members.length, x: left, y: top - labelHeight + nameHeight * 0.7, detail: lines });
     members.forEach((code, i) => {
       const [x, y] = [left + ((i % perRow) + 0.5) * cell, top + (Math.floor(i / perRow) + 0.5) * cell];
       places.set(code, tileAt(x, y, cell * TILE_SHARE));

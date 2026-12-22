@@ -2,7 +2,7 @@
 // ABOUTME: If the data moves on, these tests say which sentence has to change.
 import { describe, expect, it } from 'vitest';
 import { Dataset } from '../../src/data/dataset.ts';
-import { GROUP_OF_2014, steps } from '../../src/scene/steps.ts';
+import { steps } from '../../src/scene/steps.ts';
 import { settle } from '../../src/scene/support.ts';
 import { communities, countries, findings, matrices, meta, passports } from './real-data.ts';
 
@@ -13,9 +13,9 @@ const doors = (iso3: string) => data.openDoors('latest', iso3);
 describe('steps', () => {
   it('follow the storyboard', () => {
     expect(steps.map(({ id }) => id)).toEqual([
-      'choose', 'your-doors', 'your-queues', 'afghanistan-map', 'afghanistan-tiles', 'passports-ranked', 'people-ranked',
-      'both-directions', 'two-doors', 'one-way', 'groups', 'every-rule', 'between-groups', 'over-time', 'scattered-group',
-      'groups-since-2014', 'explore',
+      'choose', 'your-doors', 'your-queues', 'two-passports', 'passports-ranked', 'people-ranked',
+      'both-directions', 'two-doors', 'one-way', 'groups', 'groups-on-the-map', 'every-rule',
+      'between-groups', 'over-time', 'explore',
     ]);
   });
 
@@ -33,13 +33,13 @@ describe('claims in the story', () => {
     expect(data.codes.filter((iso3) => doors(iso3) <= doors('AFG'))).toEqual(['AFG']);
   });
 
-  it('India, China, Pakistan and Nigeria are below the middle passport', () => {
+  it('India, China, Pakistan and Nigeria are in the lower half', () => {
     for (const iso3 of ['IND', 'CHN', 'PAK', 'NGA']) expect(doors(iso3)).toBeLessThan(value('median-passport'));
     expect(value('people-below-median-passport')).toBeGreaterThan(50);
     expect(value('typical-person-passport')).toBeLessThan(value('median-passport'));
   });
 
-  it('most of the places that admit the most passports have a passport below the middle', () => {
+  it('most of the places that admit the most passports have a passport in the lower half', () => {
     expect(value('open-hosts-below-median')).toBeGreaterThan(50);
     for (const iso3 of ['BDI', 'DJI', 'KEN']) expect(data.welcome('latest', iso3)).toBe(value('most-open-destination'));
     expect(data.codes.filter((iso3) => data.welcome('latest', iso3) === 0)).toEqual(['AFG', 'PRK', 'TKM']);
@@ -57,10 +57,7 @@ describe('claims in the story', () => {
     expect(change('VUT')).toBe(value('biggest-faller'));
   });
 
-  it('the group of 2014 is the one in the original file, and Türkiye and Montenegro no longer let each other in', () => {
-    const { groupOf } = findings['scattered-group-2014'].detail as { groupOf: Record<string, string> };
-    expect(Object.keys(groupOf).sort()).toEqual([...GROUP_OF_2014].sort());
-    expect(data.relation('2014', 'TUR', 'MNE')).toBe('both');
+  it('Türkiye and Montenegro no longer let each other in', () => {
     expect(data.relation('2026-02', 'TUR', 'MNE')).toBe('both');
     expect(data.relation('latest', 'TUR', 'MNE')).toBe('neither');
   });

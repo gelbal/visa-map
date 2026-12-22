@@ -1,16 +1,5 @@
 [
   {
-    "id": "2014",
-    "date": "2014-08-07",
-    "rawId": "passport-index-2018-01-09",
-    "reconstructed": true,
-    "comparable": {
-      "opensDoor": false,
-      "visaFree": false
-    },
-    "note": "Rebuilt, not collected at the time. It starts from the January 2018 snapshot and takes back the changes in visa-free entry that we found between August 2014 and then. Where a visa was needed, the kind of visa is the one of 2018 unless a listed change says otherwise. Use it for the groups, not for counts."
-  },
-  {
     "id": "2018",
     "date": "2018-01-09",
     "rawId": "passport-index-2018-01-09",
