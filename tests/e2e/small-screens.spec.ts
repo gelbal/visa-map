@@ -209,9 +209,13 @@ test('swiping over a picture scrolls the page, and a tap shows a country', async
   await site.goto('?passport=TUR#your-queues');
   await settledPlace(site, 'NZL');
   const { x, y } = (await figure(site).boundingBox())!;
-  const finger = await context.newCDPSession(site);
+  const screen = await context.newCDPSession(site);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
+    screen.send('Input.dispatchTouchEvent', { type, touchPoints });
   const before = await site.evaluate(() => scrollY);
-  await finger.send('Input.synthesizeScrollGesture', { x: x + 100, y: y + 200, yDistance: -150, gestureSourceType: 'touch' });
+  await touch('touchStart', [{ x: x + 100, y: y + 200 }]);
+  for (let up = 15; up <= 150; up += 15) await touch('touchMove', [{ x: x + 100, y: y + 200 - up }]);
+  await touch('touchEnd', []);
   // The browser scrolls first and tells the page a moment later.
   await expect.poll(() => site.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
   await expect(site.getByRole('tooltip')).toHaveCount(0);
