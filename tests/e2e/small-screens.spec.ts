@@ -60,6 +60,13 @@ for (const [width, height] of [[320, 454], [375, 553], [390, 664], [740, 360]]) 
       }
     });
 
+    test('the page is as wide as the screen in a wide system font too, before the typeface is there', async ({ site }) => {
+      await site.goto('');
+      await expect(figure(site)).toHaveCount(1);
+      await site.addStyleTag({ content: ":root { font-family: Verdana, 'DejaVu Sans', sans-serif !important; }" });
+      expect(await site.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    });
+
     test('no text is too small to read', async ({ site }) => {
       await site.goto('?passport=TUR');
       await expect(figure(site)).toBeVisible();

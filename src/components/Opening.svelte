@@ -120,6 +120,8 @@ ABOUTME: The bars show three pictures of the same countries, one after another, 
     flex-direction: column;
     min-height: 100svh;
     padding: clamp(1.25rem, 3vw, 2.75rem) var(--right-edge) 0.75rem var(--left-edge);
+    /* The title fills a phone. A wider system font would widen the page with it until the typeface is there. */
+    overflow-x: clip;
   }
 
   h1 {

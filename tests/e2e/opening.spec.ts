@@ -197,7 +197,7 @@ test('a shared link never shows a name on the bar of another country', async ({ 
   await site.waitForTimeout(300);
   const seen = await site.evaluate(() => [...new Set((window as unknown as { seen: string[] }).seen)]);
   // The page arrives with Türkiye, then changes to Kenya in one step.
-  expect(seen.length).toBeLessThanOrEqual(2);
+  expect(seen.length, seen.join('; ')).toBeLessThanOrEqual(2);
   for (const sight of seen) expect(sight).toContain('at its bar');
 });
 
