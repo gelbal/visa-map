@@ -29,6 +29,27 @@ test('reads as one sentence', async () => {
   expect(container.querySelector('p')!.innerText.replace(/\s+/g, ' ').trim()).toBe('A passport from the Netherlands opens many doors.');
 });
 
+test('keeps the comma or full stop after a country on its line, at every width', async () => {
+  for (const [iso3, mark] of [['TUR', ','], ['VCT', '.']]) {
+    const { container } = await render(SentenceWithPanel, { countries, iso3, text: `The orange one is ${READER}${mark} Here and in every picture that follows.`, onpick: vi.fn() });
+    const [paragraph, button] = [container.querySelector('p')!, container.querySelector('button')!];
+    const words = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+    let text = words.nextNode();
+    while (text && !(button.compareDocumentPosition(text) === Node.DOCUMENT_POSITION_FOLLOWING && text.textContent!.trim())) text = words.nextNode();
+    expect(text!.textContent!.trim().startsWith(mark), iso3).toBe(true);
+    const place = document.createRange();
+    place.setStart(text!, text!.textContent!.indexOf(mark));
+    place.setEnd(text!, text!.textContent!.indexOf(mark) + 1);
+    for (let width = 120; width <= 420; width += 3) {
+      paragraph.style.width = `${width}px`;
+      const [word, after] = [button.getBoundingClientRect(), place.getBoundingClientRect()];
+      expect(after.left, `${iso3} at ${width}`).toBeGreaterThanOrEqual(word.right - 1);
+      expect(after.top, `${iso3} at ${width}`).toBeLessThan(word.bottom);
+      expect(after.right, `${iso3} at ${width}`).toBeLessThanOrEqual(paragraph.getBoundingClientRect().right + 1);
+    }
+  }
+});
+
 test('turns into a field with the whole list, in the same place', async () => {
   const { word, field } = await renderSentence();
   const before = word.element().getBoundingClientRect();

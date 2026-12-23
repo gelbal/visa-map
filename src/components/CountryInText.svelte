@@ -5,27 +5,40 @@ ABOUTME: The name is ordinary text, so the sentence also reads without JavaScrip
 <script lang="ts">
   import type { Who } from '../data/slots.ts';
 
-  /** `panel` is the id of the CountryPanel that changes this country. */
-  let { name, tone, panel }: { name: string; tone: Who; panel: string } = $props();
+  interface Props {
+    name: string;
+    tone: Who;
+    /** The id of the CountryPanel that changes this country. */
+    panel: string;
+    /** The comma or full stop that follows. A browser may break the line between a button and the text after it. */
+    mark?: string;
+  }
+
+  let { name, tone, panel, mark = '' }: Props = $props();
 
   /** The page arrives with its text before it can respond. A panel that opened then would stand empty, so the word waits. */
   const isPrerendered = typeof window === 'undefined';
 </script>
 
 <!-- Safari does not focus a button that is pressed, and the panel opens over the word that has the focus and returns to it. -->
-<button
+<span><button
   type="button"
   class={tone}
   popovertarget={isPrerendered ? undefined : panel}
   disabled={isPrerendered}
   aria-label={isPrerendered ? undefined : `${name}, change country`}
   onclick={({ currentTarget }) => currentTarget.focus()}
-  >{name}<svg viewBox="0 0 12 8" aria-hidden="true" data-needs-script><path d="M1.5 1.5L6 6L10.5 1.5" /></svg></button>
+  >{name}<svg viewBox="0 0 12 8" aria-hidden="true" data-needs-script><path d="M1.5 1.5L6 6L10.5 1.5" /></svg></button>{mark}</span>
 
 <style>
+  span {
+    white-space: nowrap;
+  }
+
   button {
     position: relative;
-    max-width: 100%;
+    /* Leaves room for the mark after a long name. */
+    max-width: calc(100% - 0.3em);
     padding: 0.12em 0.35em 0.02em;
     border: 0;
     border-radius: 0.15em;
@@ -35,6 +48,7 @@ ABOUTME: The name is ordinary text, so the sentence also reads without JavaScrip
     font-weight: 700;
     line-height: 1.2;
     text-align: left;
+    white-space: normal;
     cursor: pointer;
     forced-color-adjust: none;
   }

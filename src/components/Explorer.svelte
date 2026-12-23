@@ -69,9 +69,9 @@ ABOUTME: On a desktop every control is visible. On a phone they sit in a sheet t
   <h2>Explore it yourself</h2>
   <p class="pair" data-needs-script>
     Look at {articleOf(subject)}<CountryInText name={subject.name} tone={toneOf(scene.subject)} panel={panels.subject} />
-    together with {other ? articleOf(other) : ''}<CountryInText name={other?.name ?? 'any country'} tone={toneOf(scene.other)} panel={panels.other} />.
+    together with {other ? articleOf(other) : ''}<CountryInText name={other?.name ?? 'any country'} tone={toneOf(scene.other)} panel={panels.other} mark="." />
     {#if passport}
-      The orange one is {articleOf(passport)}<CountryInText name={passport.name} tone="reader" panel={panels.passport} />.
+      The orange one is {articleOf(passport)}<CountryInText name={passport.name} tone="reader" panel={panels.passport} mark="." />
     {/if}
   </p>
   {#if scene.other}
