@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Dataset } from '../../src/data/dataset.ts';
-import { groupName } from '../../src/data/facts.ts';
+import { groupName, groupPlace } from '../../src/data/facts.ts';
 import { LATEST } from '../../src/scene/scene.ts';
 import { communities, corrections, countries, findings, matrices, meta } from './real-data.ts';
 
@@ -36,6 +36,27 @@ describe('the story', () => {
     for (const iso3 of ['TUV', 'WSM']) expect(doors(iso3), iso3).toBeGreaterThan(halfway);
   });
 
+  it('can say on the first screen that most doors are two-way in a group, and less often so between groups', () => {
+    const { groups } = data.communities(LATEST)!;
+    const twoWay = (pairs: [string, string][]) => pairs.filter(([a, b]) => data.relation(LATEST, a, b) === 'both').length / pairs.length;
+    const isOpen = ([a, b]: [string, string]) => ['both', 'out', 'in'].includes(data.relation(LATEST, a, b)!);
+    for (const { id, members } of groups) {
+      const inside = members.flatMap((a, i) => members.slice(i + 1).map((b): [string, string] => [a, b]));
+      const outside = data.codes.filter((iso3) => !members.includes(iso3));
+      const across = members.flatMap((a) => outside.map((b): [string, string] => [a, b]));
+      expect(twoWay(inside), id).toBeGreaterThan(2 * twoWay(across));
+      expect(twoWay(inside.filter(isOpen)), id).toBeGreaterThan(0.5);
+      expect(twoWay(across.filter(isOpen)), id).toBeLessThan(0.5);
+    }
+  });
+
+  it('can say that how many passports a country lets in has little to do with how many doors its own opens', () => {
+    const [out, into] = [data.codes.map(doors), data.codes.map(letIn)];
+    const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    const spread = (a: number[], b: number[]) => mean(a.map((value, i) => (value - mean(a)) * (b[i] - mean(b))));
+    expect(spread(out, into) / Math.sqrt(spread(out, out) * spread(into, into))).toBeLessThan(0.3);
+  });
+
   it('can date the visas between Montenegro and Türkiye', () => {
     const change = (id: string) => corrections.find((correction) => correction.id === id)!;
     expect(change('montenegro-ends-exemptions')).toMatchObject({ destination: 'MNE', code: 'R' });
@@ -63,23 +84,46 @@ describe('the story', () => {
     }
   });
 
-  it('can say which part of the world most of each group’s region is', () => {
-    const mostOf = (places: string[], id: string) => {
-      const grouped = data.countries.filter(({ region, subregion }) => places.includes(region) || places.includes(subregion));
-      return grouped.filter(({ iso3 }) => data.groupOf(LATEST, iso3)?.id === id).length / grouped.length;
+  it('names each group after places that hold most of its members, and that mostly belong to it', () => {
+    const places: Record<string, string[]> = {
+      Europe: ['Europe'], Asia: ['Asia'], 'West Africa': ['Western Africa'], 'Africa and Caribbean': ['Africa', 'Caribbean'],
     };
-    expect(mostOf(['Europe'], 'west')).toBeGreaterThan(0.5);
-    expect(mostOf(['Eastern Africa', 'Southern Africa'], 'commonwealth')).toBeGreaterThan(0.5);
-    expect(mostOf(['Asia'], 'eurasia')).toBeGreaterThan(0.5);
+    const { groups } = data.communities(LATEST)!;
+    expect(groups.map(({ id }) => `${groupPlace(id)} group`)).toEqual(groups.map(({ id }) => groupName(id)));
+    expect(groups.map(({ id }) => groupPlace(id)).toSorted()).toEqual(Object.keys(places).toSorted());
+    const livesIn = (iso3: string, id: string) => [data.country(iso3).region, data.country(iso3).subregion].some((place) => places[groupPlace(id)].includes(place));
+    for (const { id, members } of groups) {
+      const inside = members.filter((iso3) => livesIn(iso3, id)).length;
+      expect(inside / members.length, id).toBeGreaterThan(0.5);
+      expect(inside / data.codes.filter((iso3) => livesIn(iso3, id)).length, id).toBeGreaterThan(0.5);
+    }
+    // A name stays with its group in the years before, where it still has to say where most members are.
+    for (const { id: snapshot } of data.meta.snapshots) {
+      for (const { id, members } of data.communities(snapshot)?.groups ?? []) {
+        if (places[groupPlace(id)]) expect(members.filter((iso3) => livesIn(iso3, id)).length / members.length, `${id}, ${snapshot}`).toBeGreaterThan(0.5);
+      }
+    }
+    expect(data.groupOf(LATEST, 'USA')!.id).toBe('west');
+    expect(story).toMatch(/named after the part of the world where more than half of its members\s+are/);
   });
 
-  it('calls the groups by the colours they have', () => {
-    const named = (id: string) => groupName(id).split(' ')[0].toLowerCase();
-    expect(story).toContain(`Israel is in the ${named('west')} group`);
-    expect(story).toMatch(new RegExp(`Singapore and Bangladesh are in the ${named('commonwealth')}\\s+one`));
-    expect(story).toContain(`Egypt is in the ${named('eurasia')} one`);
-    expect(story).toContain(`Japan is in the ${named('west')} group and China in the ${named('eurasia')} one`);
-    expect(story).toMatch(new RegExp(`Brazil and Peru\\s+are in the ${named('eurasia')} group, and most others in the ${named('west')} one`));
+  it('names small groups of other years after the countries in them', () => {
+    for (const { id: snapshot } of data.meta.snapshots) {
+      for (const { id, members } of data.communities(snapshot)?.groups ?? []) {
+        if (['south-asia', 'sudan-syria'].includes(id)) expect(groupPlace(id).split(/, | and /).toSorted(), snapshot).toEqual(members.map((iso3) => data.country(iso3).name).toSorted());
+        if (id === 'gulf') expect(members.every((iso3) => ['BHR', 'KWT', 'OMN', 'QAT', 'SAU', 'ARE'].includes(iso3)), snapshot).toBe(true);
+      }
+    }
+  });
+
+  it('calls the groups by their names in the text', () => {
+    const text = story.replace(/\s+/g, ' ');
+    expect(text).toContain(`Israel is in the ${groupName('west')}`);
+    expect(text).toContain(`Singapore and Bangladesh are in the ${groupName('commonwealth')}`);
+    expect(text).toContain(`Egypt is in the ${groupName('eurasia')}`);
+    expect(text).toContain(`Japan is in the ${groupName('west')} and China in the ${groupPlace('eurasia')} one`);
+    expect(text).toContain(`Brazil and Peru are in the ${groupName('eurasia')}, and most others in the ${groupPlace('west')} one`);
+    expect(text).not.toMatch(/\b(blue|pink|purple|yellow) (group|one)\b/);
   });
 
   it('can say that some regions are divided, and that the number of groups depends on the settings', () => {

@@ -2,6 +2,7 @@
 // ABOUTME: Checks for overlaps, overflow and stable order at desktop and phone sizes.
 import { describe, expect, it } from 'vitest';
 import { packGroups } from '../../src/layout/groups.ts';
+import { LINE_HEIGHT } from '../../src/layout/labels.ts';
 import { TILE, toTransform, type Placement } from '../../src/layout/placement.ts';
 import { layTiles, type TileGrid } from '../../src/layout/tiles.ts';
 import { countries } from './real-data.ts';
@@ -74,6 +75,25 @@ describe('packGroups', () => {
     const wordy = groups.map((group) => ({ ...group, text: 'Southern Africa, the Caribbean and the Pacific' }));
     const { labels } = packGroups(wordy, boxes[1]);
     expect(new Set(labels.map((label) => label.x)).size).toBe(1);
+  });
+
+  it('breaks a long label into lines when the tiles need a second column, and shortens it only when that is not enough', () => {
+    const wordy = groups.map((group, g) => (g === 1 ? { ...group, text: 'Southern Africa and Caribbean group', shortText: 'Southern Africa and Caribbean', colour: '#123456' } : group));
+    const box = { width: 280, height: 170 };
+    const { places, labels, labelSize } = packGroups(wordy, box);
+    expectInsideAndApart([...places.values()], box);
+    expect(labels[1].lines.join(' ')).toBe('Southern Africa and Caribbean group');
+    expect(labels[1].lines).toHaveLength(3);
+    expect(labels[0].lines).toEqual(['Group number 0']);
+    expect(labelSize).toBeGreaterThan(13);
+    const last = labels[1].y + 2 * labelSize * LINE_HEIGHT;
+    const own = [...places].filter(([code]) => code.startsWith('1-')).map(([, place]) => place.y - side(place) / 2);
+    expect(Math.min(...own)).toBeGreaterThan(last);
+
+    const lower = { width: 280, height: 120 };
+    const small = packGroups(wordy, lower);
+    expectInsideAndApart([...small.places.values()], lower);
+    expect(small.labels[1].lines.join(' ')).toBe('Southern Africa and Caribbean');
   });
 });
 

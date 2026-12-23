@@ -12,6 +12,7 @@ ABOUTME: Plain radio buttons underneath, so arrow keys and screen readers work a
     question: string;
     options: Option[];
     value: Value | undefined;
+    /** Also when the reader presses the answer that is chosen already. Arrow keys count as a press too. */
     onchoose: (value: Value) => void;
   }
 
@@ -30,7 +31,7 @@ ABOUTME: Plain radio buttons underneath, so arrow keys and screen readers work a
           name={id}
           value={option.value}
           checked={option.value === value}
-          onchange={() => onchoose(option.value)}
+          onclick={() => onchoose(option.value)}
         />
         <span>{option.label}</span>
       </label>

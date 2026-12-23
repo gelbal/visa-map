@@ -60,6 +60,8 @@ export function firstPlaced(placements: Placement[]): number {
   return placements.indexOf(present[0]);
 }
 
+export const isLetter = ({ key, ctrlKey, metaKey, altKey }: KeyboardEvent) => /^\p{L}$/u.test(key) && !ctrlKey && !metaKey && !altKey;
+
 /** Index of the next name with a first letter, in the order of the alphabet and around, or the current one without any. */
 export function nextNamed(names: string[], current: number, letter: string): number {
   const withLetter = names

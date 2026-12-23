@@ -11,7 +11,7 @@ The page is one document with one stateful graphic, so the choice was judged on 
 | Astro 7 | Good for text pages, but this page is one island, and serving from a relative path takes extra care |
 | React 19 | Larger, and moving 199 countries on every frame means working around its rendering |
 
-**What ships.** Four runtime packages: `svelte`, `d3-geo` (projection), `topojson-client` (map file) and the Overpass font. Gzipped, JavaScript is 64 kB, the page with the whole story 11 kB, the map 34 kB and the visa data 117 kB. The two font files add 85 kB. No third-party requests. Every URL is relative, so the site runs from any folder.
+**What ships.** Four runtime packages: `svelte`, `d3-geo` (projection), `topojson-client` (map file) and the Overpass font. Gzipped, JavaScript is 75 kB, the page with the whole story 15 kB, the map 34 kB and the visa data 117 kB. The two font files add 85 kB. No third-party requests. Every URL is relative, so the site runs from any folder.
 
 **Numbers in the story** come from `findings.json` by id (`src/data/story-facts.ts`). The build writes the story into the HTML, so an unknown id stops the build. `tests/unit/story-claims.test.ts` checks what the copy says about each named country.
 
@@ -31,6 +31,16 @@ The page is one document with one stateful graphic, so the choice was judged on 
 | Phone, 390 px | 59 to 60 fps | 50 to 60 fps |
 
 The slowest move is queues to map. When the space for the figure changes, the map is projected again, which costs one long frame (70 to 150 ms slowed down). In a separate benchmark, canvas was about twice as fast at reshaping countries, but had to redraw everything for a zoom or a colour change.
+
+**The first screen moves its own bars.** Its 199 bars are plain rectangles that the browser moves with CSS transitions, so no script runs for a frame. A second copy of the big picture would do the same for more work: main thread time per frame while the bars move, in a prototype of each, on the same machine:
+
+| First screen | Desktop | Phone, 4x CPU slowdown |
+|---|---|---|
+| CSS transitions | 0.9 ms | 4.0 ms |
+| A tween in script | 1.3 ms | 5.0 ms |
+| The big picture again | 1.7 ms | 6.7 ms |
+
+As built it takes 0.9 to 1.2 ms on the desktop and 4.5 to 6.5 ms on the phone, depending on what else the computer does. Both run at 60 fps, and the phone misses a single frame in some runs. At rest it takes nothing. It adds about 6 kB to the download.
 
 **1:50m geometry, simplified** to 9,457 points and 106 kB. The ready-made 1:110m file is the same size and leaves out Singapore and Malta. Projection: Equal Earth, because the page compares countries and area should not mislead.
 

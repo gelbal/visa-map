@@ -2,7 +2,7 @@
 // ABOUTME: The only module that knows which layout belongs to which scene.
 import type { Iso3 } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
-import { comparisonLabel, groupName, NO_GROUP, NO_GROUPS_KNOWN, relationLabel, relationSummary, twoWayDoors } from '../data/facts.ts';
+import { comparisonLabel, groupName, groupPlace, NO_GROUP, NO_GROUPS_KNOWN, relationLabel, relationSummary, twoWayDoors } from '../data/facts.ts';
 import { capitalised } from '../data/country-names.ts';
 import { spreadOf } from '../data/sentences.ts';
 import type { Camera, WorldMap } from '../geometry/world.ts';
@@ -12,7 +12,7 @@ import { communityColour } from '../colour/paint.ts';
 import { palette } from '../colour/palette.ts';
 import { mostImportant, pictureBalance, pictureBars, pictureYears, textSizes, type Picture } from './chart-pictures.ts';
 import { drawNames, frame, pin, rectOf, segment, type Stroke, type Words } from './drawing.ts';
-import { DETAIL_SIZE, packGroups, SWATCH_SHARE, type Group } from './groups.ts';
+import { DETAIL_SIZE, packGroups, SMALLEST_LABEL, SWATCH_SHARE, type Group } from './groups.ts';
 import { LINE_HEIGHT, placeLabels, textWidth, wrapText, type Rect } from './labels.ts';
 import { layMap } from './map.ts';
 import { layMatrix, type MatrixPlan } from './matrix.ts';
@@ -33,18 +33,18 @@ export function legendRoom(box: Box): number {
   return room * legendScale(box);
 }
 
-/** A legend grows with the text size that readers set in their browser, up to the limit that WorldFigure.svelte sets too. */
+/** A legend grows with the text size that readers set in their browser, up to this limit, so the picture keeps some room. */
 const LARGEST_LEGEND = 1.5;
 const legendScale = ({ textScale = 1 }: Box) => Math.min(textScale, LARGEST_LEGEND);
 
-/** The sizes of the legend in Legend.svelte and WorldFigure.svelte, in pixels: the usual ones, and those for the lowest screens. */
+/** The sizes of the legend in Legend.svelte and WorldFigure.svelte, in pixels: the usual ones, and those under a low picture. */
 const LEGEND = { padding: 11, line: 22.5, text: 15.3, swatch: 25, gap: 20 };
 const LOW_LEGEND = { padding: 7, line: 18.1, text: 12.1, swatch: 21, gap: 20 };
 
 /** How high the entries of a legend are once they are wrapped, by the same estimate of text that places names. */
-export function legendHeight({ entries }: LegendContent, box: Box): number {
+export function legendHeight({ entries }: LegendContent, box: Box, scale = legendScale(box)): number {
   const sizes = isLow(box) ? LOW_LEGEND : LEGEND;
-  const width = box.width / legendScale(box);
+  const width = box.width / scale;
   const widths = entries.map(({ text }) => sizes.swatch + textWidth(text, sizes.text));
   if (widths.length === 0) return 0;
   let [lines, used] = [1, 0];
@@ -54,12 +54,34 @@ export function legendHeight({ entries }: LegendContent, box: Box): number {
     lines += Math.max(1, Math.ceil((entry - sizes.swatch) / (width - sizes.swatch))) - 1;
     used += entry + sizes.gap;
   }
-  return (sizes.padding + lines * sizes.line) * legendScale(box);
+  return (sizes.padding + lines * sizes.line) * scale;
+}
+
+/** The most that a legend may take of the height of a picture. */
+const MOST_LEGEND = 0.45;
+const SCALE_STEP = 0.1;
+
+export interface FittedLegend extends LegendContent {
+  /** Size of its letters, compared to the usual size. */
+  scale: number;
+  height: number;
+}
+
+/** Where a legend would take too much from the picture, it gets short names, and then smaller letters, down to the usual size. */
+export function fitLegend(content: LegendContent, box: Box): FittedLegend {
+  const largest = legendScale(box);
+  const short = content.entries.map(({ shortText, ...entry }) => ({ ...entry, text: shortText ?? entry.text }));
+  const steps = Math.max(0, Math.ceil((largest - 1) / SCALE_STEP));
+  const scales = Array.from({ length: steps + 1 }, (_, i) => (i < steps ? largest - i * SCALE_STEP : Math.min(largest, 1)));
+  const attempts = [{ entries: content.entries, scale: largest }, ...scales.map((scale) => ({ entries: short, scale }))]
+    .map(({ entries, scale }) => ({ ...content, entries, scale, height: legendHeight({ entries }, box, scale) }));
+  return attempts.find(({ height }) => height <= box.height * MOST_LEGEND) ?? attempts.at(-1)!;
 }
 
 export function arrange(scene: Scene, data: Dataset, world: WorldMap, box: Box): Arrangement {
-  const legend = legendFor(scene, data);
-  const room = hasLegend(legend) ? Math.max(legendRoom(box), legendHeight(legend, box)) : 0;
+  const legend = fitLegend(legendFor(scene, data), box);
+  // Whatever the legend needs, the countries keep some of the height.
+  const room = hasLegend(legend) ? Math.min(Math.max(legendRoom(box), legend.height), box.height * 0.6) : 0;
   const inner = { width: box.width, height: box.height - room };
   return { camera: world.cameraOn(scene.focus, inner), settled: true, ...pictureOf(scene, data, world, inner) };
 }
@@ -202,10 +224,17 @@ function pictureGroups(scene: Scene, data: Dataset, box: Box): Picture {
   const { places, labels, labelSize } = packGroups(groupsOf(scene, data), box);
   const placements = data.codes.map((iso3) => places.get(iso3) ?? ABSENT);
   const detailSize = labelSize * DETAIL_SIZE;
-  const words = labels.flatMap(({ text, colour, count, x, y, detail }): Words[] => [
-    { kind: 'group', text, count, swatch: colour, x: colour ? x + labelSize * SWATCH_SHARE : x, y, size: labelSize },
-    ...detail.map((line, i): Words => ({ kind: 'detail', text: line, x, y: y + labelSize * 1.15 * (i + 1), size: detailSize })),
-  ]);
+  const words = labels.flatMap(({ lines, colour, count, x, y, detail }): Words[] => {
+    const last = lines.length - 1;
+    const end = y + last * labelSize * LINE_HEIGHT;
+    return [
+      ...lines.map((text, i): Words => ({
+        kind: 'group', text, count: i === last ? count : undefined, swatch: i === 0 ? colour : undefined,
+        x: colour ? x + labelSize * SWATCH_SHARE : x, y: y + i * labelSize * LINE_HEIGHT, size: labelSize,
+      })),
+      ...detail.map((line, i): Words => ({ kind: 'detail', text: line, x, y: end + labelSize * 1.15 * (i + 1), size: detailSize })),
+    ];
+  });
 
   return {
     placements,
@@ -223,14 +252,16 @@ function pictureMatrix(scene: Scene, data: Dataset, box: Box): Picture & { matri
   const ends = blocks.map(({ first, count }) => ({ start: starts[first], end: starts[first + count - 1] + cell }));
   const middles = ends.map(({ start, end }) => (start + end) / 2);
 
-  const names = [...found.groups.map(({ id }) => groupName(id)), NO_GROUP];
+  const names = [[...found.groups.map(({ id }) => groupName(id)), NO_GROUP], [...found.groups.map(({ id }) => groupPlace(id)), NO_GROUP]];
   const [largest, labelGap] = isNarrow(box) ? [12, 20] : [15, 22];
   // A phone has room for the names, but not for the number of members too.
-  const wrapNames = (size: number) =>
-    blocks.map(({ count }, i) => wrapText(isNarrow(box) ? names[i] : `${names[i]} ${count}`, left - labelGap - 4, size));
-  const labelSize = Math.min(largest, side / (wrapNames(largest).flat().length * LINE_HEIGHT));
+  const wrapNames = (texts: string[], size: number) =>
+    blocks.map(({ count }, i) => wrapText(isNarrow(box) ? texts[i] : `${texts[i]} ${count}`, left - labelGap - 4, size));
+  const sizeOf = (texts: string[]) => Math.min(largest, side / (wrapNames(texts, largest).flat().length * LINE_HEIGHT));
+  const fitting = names.find((texts) => sizeOf(texts) >= SMALLEST_LABEL) ?? names.at(-1)!;
+  const labelSize = sizeOf(fitting);
   const lineHeight = labelSize * LINE_HEIGHT;
-  const texts = wrapNames(labelSize);
+  const texts = wrapNames(fitting, labelSize);
   const spare = side - texts.flat().length * lineHeight;
   const nameGap = Math.min(MAX_NAME_GAP, Math.max(0, spare / texts.length));
   const heights = texts.map((lines) => lines.length * lineHeight + nameGap);
@@ -310,7 +341,7 @@ function groupsOf(scene: Scene, data: Dataset): Group[] {
       if (!found) return [{ text: NO_GROUPS_KNOWN, members: data.codes }];
       const isColoured = colour === 'community';
       const groups = [
-        ...found.groups.map(({ id, members }) => ({ text: groupName(id), members, colour: isColoured ? undefined : communityColour(id) })),
+        ...found.groups.map(({ id, members }) => ({ id, text: groupName(id), shortText: groupPlace(id), members, colour: isColoured ? undefined : communityColour(id) })),
         { text: NO_GROUP, members: found.ungrouped, colour: isColoured ? undefined : palette.ungrouped },
       ];
       if (colour === 'relation') return groups.map((group) => sortByRelation(group, scene, data));
@@ -325,7 +356,7 @@ function groupsOf(scene: Scene, data: Dataset): Group[] {
 }
 
 function withContinents(group: Group, data: Dataset): Group {
-  const detail = capitalised(spreadOf(group.members, data));
+  const detail = capitalised(spreadOf(group, data));
   return { ...group, detail, shortDetail: detail.split(/,| and /)[0] };
 }
 

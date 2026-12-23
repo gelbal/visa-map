@@ -25,10 +25,12 @@ test('the first screen has a bar for every passport, and an orange one that foll
   await site.goto('');
   const readersBar = site.locator('header svg .reader');
   await expect(site.locator('header svg rect')).toHaveCount(199);
-  const before = await readersBar.getAttribute('d');
+  const before = (await readersBar.boundingBox())!;
   await site.getByRole('combobox', { name: 'I hold a passport from' }).fill('kenya');
   await site.keyboard.press('Enter');
-  await expect(readersBar).not.toHaveAttribute('d', before!);
+  // Kenya's passport opens fewer doors than Türkiye's, which the page starts with.
+  await expect.poll(async () => (await readersBar.boundingBox())!.x).toBeLessThan(before.x);
+  expect((await readersBar.boundingBox())!.height).toBeLessThan(before.height);
 });
 
 test('the picture waits below the first screen', async ({ site }) => {
@@ -299,6 +301,9 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('main noscript')).toBeVisible();
     await expect(page.locator('main noscript')).toContainText('A moving picture stands here when JavaScript runs.', { useInnerText: true });
     await expect(page.getByRole('combobox', { name: 'I hold a passport from' })).toBeDisabled();
+    await expect(page.locator('header svg rect')).toHaveCount(199);
+    await expect(page.locator('header .pictures')).toBeHidden();
+    await expect(page.locator('header [inert]').getByRole('slider')).toHaveCount(1);
   });
 });
 

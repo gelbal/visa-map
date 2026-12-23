@@ -6,7 +6,7 @@ import { legendFor } from '../../src/colour/legend.ts';
 import { factAbout, groupName, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
 import { Dataset } from '../../src/data/dataset.ts';
 import { projectWorld } from '../../src/geometry/world.ts';
-import { arrange, blendArrangements, legendHeight, legendRoom } from '../../src/layout/arrange.ts';
+import { arrange, blendArrangements, fitLegend, legendHeight, legendRoom } from '../../src/layout/arrange.ts';
 import { highlightLine } from '../../src/layout/chart-pictures.ts';
 import { pin, rectOf, rectOfWords } from '../../src/layout/drawing.ts';
 import { overlap, type Rect } from '../../src/layout/labels.ts';
@@ -46,7 +46,7 @@ describe.each(boxes)('arrange at $width px', (box) => {
     for (const layout of ['by-access', 'by-relation', 'by-comparison', 'by-community', 'by-region'] as const) {
       const { words, placements } = arrange(scene({ layout, colour: layout === 'by-comparison' ? 'comparison' : 'access' }), data, world, box);
       const headings = words.filter(({ kind }) => kind === 'group');
-      expect(headings.reduce((sum, { count }) => sum + count!, 0), layout).toBe(placements.filter(isPresent).length);
+      expect(headings.reduce((sum, { count }) => sum + (count ?? 0), 0), layout).toBe(placements.filter(isPresent).length);
     }
   });
 
@@ -174,7 +174,7 @@ describe.each(boxes)('arrange at $width px', (box) => {
     for (const { id, scene: sceneOf } of steps) {
       const view = sceneOf('TUR', data);
       const { bottom } = arrange(view, data, world, box);
-      expect(bottom + legendHeight(legendFor(view, data), box), id).toBeLessThanOrEqual(box.height + 1);
+      expect(bottom + fitLegend(legendFor(view, data), box).height, id).toBeLessThanOrEqual(box.height + 1);
     }
   });
 
@@ -202,7 +202,7 @@ describe.each([{ width: 284, height: 209 }, { width: 275, height: 239 }, { width
       const { placements, bottom } = arrange(view, data, world, box);
       const outside = data.codes.filter((_, i) => placements[i].x < 0 || placements[i].x > box.width || placements[i].y < 0 || placements[i].y > bottom);
       expect(outside, `${reader} and ${other}`).toEqual([]);
-      expect(bottom + legendHeight(legendFor(view, data), box)).toBeLessThanOrEqual(box.height);
+      expect(bottom + fitLegend(legendFor(view, data), box).height).toBeLessThanOrEqual(box.height);
     }
   });
 
@@ -229,7 +229,7 @@ describe.each([{ width: 284, height: 209 }, { width: 275, height: 239 }, { width
     for (const reader of data.codes) {
       const details = (id: string) => arrange(steps.find((step) => step.id === id)!.scene(reader, data), data, world, box)
         .words.filter(({ kind }) => kind === 'detail').map(({ text }) => text).join(' ');
-      expect(details('groups'), reader).toMatch(/42 in Europe.*25 in Africa.*34 in Asia.*All in Africa/);
+      expect(details('groups'), reader).toMatch(/42 in Europe.*25 in Africa.*34 in Asia.*14 in West Africa/);
       expect(details('between-groups').match(/both ways/g), reader).toHaveLength(5);
     }
   });
@@ -245,6 +245,97 @@ describe.each([{ width: 284, height: 209 }, { width: 275, height: 239 }, { width
       // The colours of the groups stand along the top of the grid, see MatrixCells.svelte.
       expect(rectOfWords(caption).bottom, caption.text).toBeLessThan(matrix!.top - 10);
     }
+  });
+});
+
+/** The explorer on phones of 320, 360 and 390 pixels, with usual and with larger text. */
+describe.each([
+  { width: 284, height: 264, textScale: 1 }, { width: 266, height: 197, textScale: 1.5 }, { width: 306, height: 266, textScale: 1.5 },
+  { width: 336, height: 279, textScale: 1.5 }, { width: 376, height: 330, textScale: 1.5 },
+])('a picture of $width by $height px with text of $textScale times the usual size', (box) => {
+  const world = projectWorld(topology, countries, { width: box.width, height: Math.min(box.height - legendRoom(box), Math.round(box.width / 2)) });
+  const views = meta.snapshots.filter(({ id }) => data.communities(id)).flatMap(({ id: snapshot }) => (
+    (['tiles', 'map', 'by-community'] as const).flatMap((layout) => (['community', 'access', 'relation'] as const).map((colour) => ({ layout, colour, snapshot })))
+  ));
+
+  it.each(views)('keeps room for the countries and the legend: $layout by $colour in $snapshot', (change) => {
+    const view = settle(sceneFor('TUR', change), data);
+    const legend = fitLegend(legendFor(view, data), box);
+    const { placements, bottom } = arrange(view, data, world, box);
+    expect(legend.height).toBeLessThanOrEqual(box.height * 0.6);
+    const lowest = Math.max(...placements.map((place) => rectOf(place).bottom));
+    expect(lowest).toBeGreaterThan(50);
+    expect(lowest).toBeLessThanOrEqual(bottom + 1);
+    expect(bottom + legend.height).toBeLessThanOrEqual(box.height + 1);
+  });
+});
+
+describe('the names beside the grid of all rules', () => {
+  // The low pictures are in a window that is enlarged four times. Seven names do not fit there, so 2024 is left out: its letters are smaller, but large on the screen.
+  const years = meta.snapshots.map(({ id }) => id).filter((id) => data.communities(id));
+  it.each([[284, 264, years], [306, 266, years], [354, 440, years], [288, 190, ['latest']], [304, 190, ['2023', '2025', 'latest']]] as const)('can be read at %i by %i pixels', (width, height, snapshots) => {
+    for (const snapshot of snapshots) {
+      const box = { width, height };
+      const world = projectWorld(topology, countries, { width, height: 100 });
+      const { words } = arrange(settle(sceneFor('TUR', { layout: 'matrix', colour: 'community', snapshot }), data), data, world, box);
+      const smallest = Math.min(...words.filter(({ kind }) => kind === 'name').map(({ size }) => size));
+      expect(smallest, snapshot).toBeGreaterThanOrEqual(11);
+    }
+  });
+});
+
+describe('a group heading', () => {
+  const headings = (box: { width: number; height: number }, id: string) => {
+    const world = projectWorld(topology, countries, { width: box.width, height: Math.round(box.width / 2) });
+    return arrange(steps.find((step) => step.id === id)!.scene('TUR', data), data, world, box).words.filter(({ kind }) => kind === 'group').map(({ text }) => text).join(' ');
+  };
+
+  it.each(['groups', 'between-groups'])('says that it counts a group, not a continent, on the smallest phone in "%s"', (id) => {
+    expect(headings({ width: 284, height: 264 }, id)).toBe('Europe group Africa and Caribbean group Asia group West Africa group In no group');
+  });
+});
+
+describe('the tiles of the groups on a phone', () => {
+  // The space for the picture on phones of 320, 360, 375, 393, 412 and 430 pixels, below the bars of the browser.
+  it.each([[284, 264], [324, 306], [339, 256], [357, 317], [374, 340], [394, 364]])('grow with the screen at %i by %i pixels', (width, height) => {
+    const world = projectWorld(topology, countries, { width, height: Math.round(width / 2) });
+    for (const id of ['groups', 'between-groups']) {
+      const { placements } = arrange(steps.find((step) => step.id === id)!.scene('TUR', data), data, world, { width, height });
+      expect(Math.min(...placements.map(({ scaleX }) => scaleX * TILE)), id).toBeGreaterThan(width * 0.03);
+    }
+  });
+});
+
+describe('a heading in several lines', () => {
+  it('has its colour before the first line and its number after the last', () => {
+    const box = { width: 284, height: 264 };
+    const world = projectWorld(topology, countries, { width: box.width, height: 142 });
+    const { words } = arrange(steps.find(({ id }) => id === 'between-groups')!.scene('TUR', data), data, world, box);
+    const headings = words.filter(({ kind }) => kind === 'group');
+    const first = headings.findIndex(({ text }) => text.startsWith('Africa and'));
+    const last = headings.findIndex(({ text }, i) => i >= first && text.endsWith('group'));
+    const lines = headings.slice(first, last + 1);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.map(({ count }) => count)).toEqual([...lines.slice(1).map(() => undefined), 49]);
+    expect(lines.map(({ swatch }) => swatch)).toEqual([palette.communities.commonwealth, ...lines.slice(1).map(() => undefined)]);
+  });
+});
+
+describe('fitLegend', () => {
+  const groups = (box: Parameters<typeof fitLegend>[1]) => fitLegend(legendFor(scene({ layout: 'tiles', colour: 'community' }), data), box);
+  const texts = (box: Parameters<typeof fitLegend>[1]) => groups(box).entries.map(({ text }) => text);
+
+  it('keeps the whole names and the size of the letters where there is room', () => {
+    expect(texts({ width: 950, height: 800, textScale: 1.3 })[1]).toBe('Africa and Caribbean group');
+    expect(groups({ width: 950, height: 800, textScale: 1.3 }).scale).toBe(1.3);
+    expect(groups({ width: 950, height: 800, textScale: 2 }).scale).toBe(1.5);
+  });
+
+  it('shortens the names first, and only then makes the letters smaller', () => {
+    const small = groups({ width: 306, height: 266, textScale: 1.5 });
+    expect(small.entries[1].text).toBe('Africa and Caribbean');
+    expect(groups({ width: 266, height: 197, textScale: 1.5 }).scale).toBeLessThan(small.scale + 0.001);
+    expect(groups({ width: 266, height: 197, textScale: 1.5 }).scale).toBeGreaterThanOrEqual(1);
   });
 });
 
@@ -520,9 +611,20 @@ describe('factAbout', () => {
     expect(factAbout('FRA', scene({ direction: 'in' }), data)).toBe(`lets in ${data.welcome('latest', 'FRA')} passports`);
     expect(factAbout('DEU', scene({ colour: 'access', subject: 'FRA' }), data)).toBe('Visa-free');
     expect(factAbout('FRA', scene({ colour: 'access', subject: 'FRA' }), data)).toBe('Own country');
-    expect(factAbout('FRA', scene({ colour: 'community' }), data)).toBe('Blue group');
+    expect(factAbout('FRA', scene({ colour: 'community' }), data)).toBe('Europe group');
     expect(factAbout('IND', scene({ layout: 'by-people' }), data)).toMatch(/^opens \d+ doors, 1\.\d+ billion people$/);
     expect(factAbout('XKX', scene({ layout: 'by-year', colour: 'plain' }), data)).toMatch(/^no visa needed for \d+ places, \d+ in 2018$/);
+  });
+
+  it('names the group that a country had in the year on the screen', () => {
+    for (const { id: snapshot } of meta.snapshots.filter(({ id }) => data.communities(id))) {
+      const view = scene({ layout: 'tiles', colour: 'community', snapshot });
+      const { groups } = data.communities(snapshot)!;
+      for (const iso3 of data.codes) {
+        const own = groups.find(({ members }) => members.includes(iso3));
+        expect(factAbout(iso3, view, data), `${iso3} in ${snapshot}`).toBe(own ? groupName(own.id) : 'In no group');
+      }
+    }
   });
 
   it('reads the same rule from both sides', () => {

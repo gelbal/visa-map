@@ -34,7 +34,7 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
 {/if}
 
 <style>
-  /* The length --rem comes from WorldFigure.svelte, which limits how far a legend grows. */
+  /* The length --rem comes from WorldFigure.svelte, because a legend grows only as far as the picture allows. */
   ol,
   ul {
     display: flex;
@@ -87,8 +87,8 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
   }
 
   .swatch {
-    width: calc(1 * var(--rem));
-    height: calc(1 * var(--rem));
+    width: calc(var(--swatch, 1) * var(--rem));
+    height: calc(var(--swatch, 1) * var(--rem));
     flex: none;
   }
 
@@ -116,13 +116,6 @@ ABOUTME: What it has to explain is decided in src/colour/legend.ts.
 
     .scale li span {
       top: calc(1.05 * var(--rem));
-    }
-  }
-
-  @media (max-height: 24rem) {
-    .swatch {
-      width: calc(0.75 * var(--rem));
-      height: calc(0.75 * var(--rem));
     }
   }
 </style>

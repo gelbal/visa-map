@@ -17,10 +17,12 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
     canClear?: boolean;
     /** What the list holds, for the message that nothing matches. */
     kind?: string;
+    /** Whether the list is open: the reader is choosing. */
+    isOpen?: boolean;
     onpick: (iso3: Iso3 | null) => void;
   }
 
-  let { countries, value, label, placeholder = 'Type a country', canClear = true, kind = 'passport', onpick }: Props = $props();
+  let { countries, value, label, placeholder = 'Type a country', canClear = true, kind = 'passport', isOpen = $bindable(false), onpick }: Props = $props();
 
   /** Room for five countries, with the space around the list. */
   const LIST_HEIGHT = 300;
@@ -32,7 +34,6 @@ ABOUTME: Follows the ARIA combobox pattern, so keyboard, touch and screen reader
 
   // Typing overrides the chosen name until the list closes.
   let text = $derived(chosenName);
-  let isOpen = $state(false);
   /** The option that Enter picks, or -1 while there is nothing to go by. */
   let activeIndex = $state(-1);
   /** Height left for the list, in pixels. */

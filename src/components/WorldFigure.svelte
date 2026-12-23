@@ -15,12 +15,12 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   import { factAbout, sceneTitle } from '../data/facts.ts';
   import { PATH_SCALE } from '../geometry/morph.ts';
   import { projectWorld, type WorldTopology } from '../geometry/world.ts';
-  import { arrange, blendArrangements, legendRoom } from '../layout/arrange.ts';
+  import { arrange, blendArrangements, fitLegend, legendRoom } from '../layout/arrange.ts';
   import { highlightLine } from '../layout/chart-pictures.ts';
   import { rectOf } from '../layout/drawing.ts';
   import { cellAt, moveCell, type Cell } from '../layout/matrix.ts';
-  import { CODE_SHARE, fitsCode, isPresent, TILE, toTransform } from '../layout/placement.ts';
-  import { barAt, firstPlaced, isArrowKey, nearest, nearestLine, nextBar, nextInDirection, nextNamed } from '../layout/pointing.ts';
+  import { CODE_SHARE, fitsCode, isLow, isPresent, TILE, toTransform } from '../layout/placement.ts';
+  import { barAt, firstPlaced, isArrowKey, isLetter, nearest, nearestLine, nextBar, nextInDirection, nextNamed } from '../layout/pointing.ts';
   import type { Layout, Scene } from '../scene/scene.ts';
   import FigureWords from './FigureWords.svelte';
   import Legend from './Legend.svelte';
@@ -64,7 +64,7 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   const target = $derived(arrange(scene, data, world, box));
   const paints = $derived(paintCountries(scene, data));
   const title = $derived(sceneTitle(scene, data));
-  const legend = $derived(legendFor(scene, data));
+  const legend = $derived(fitLegend(legendFor(scene, data), box));
 
   const motion = new Tween(untrack(() => target), { easing: cubicOut, interpolate: blendArrangements });
   const now = $derived(motion.current);
@@ -89,7 +89,7 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   const isMap = $derived(scene.layout === 'map');
   const isBars = $derived(barLayouts.includes(scene.layout));
   const hasGaps = $derived(!layoutsWithoutGaps.includes(scene.layout));
-  const showsCodes = $derived(!isMap && fitsCode(target.placements.find(isPresent)!));
+  const showsCodes = $derived(!isMap && target.placements.some((place) => isPresent(place) && fitsCode(place)));
   const subjectIndex = $derived(data.codes.indexOf(scene.subject));
 
   /** A line that is pointed at is named at its end, where the other names stand, so it needs no tooltip. */
@@ -163,8 +163,6 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
       activeIndex = firstIndex();
     }
   }
-
-  const isLetter = ({ key, ctrlKey, metaKey, altKey }: KeyboardEvent) => /^\p{L}$/u.test(key) && !ctrlKey && !metaKey && !altKey;
 
   function onkeydown(event: KeyboardEvent) {
     const from = activeIndex < 0 ? firstIndex() : activeIndex;
@@ -287,7 +285,7 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   </svg>
 
   {#if hasLegend(legend)}
-    <div class={['legend', { waiting: !now.settled }]} style:top={`${target.bottom}px`}>
+    <div class={['legend', { low: isLow(box), waiting: !now.settled }]} style:top={`${target.bottom}px`} style:--rem={`${USUAL_TEXT * legend.scale}px`}>
       <Legend content={legend} />
     </div>
   {/if}
@@ -535,9 +533,6 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   }
 
   .legend {
-    /* Larger letters in the browser make the legend larger, up to 1.5 times, so the picture keeps some room. */
-    --rem: min(1rem, 27px);
-
     position: absolute;
     right: 0;
     bottom: 0;
@@ -580,10 +575,10 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
     }
   }
 
-  @media (max-height: 24rem) {
-    .legend {
-      padding-top: calc(0.4 * var(--rem));
-      font-size: calc(0.67 * var(--rem));
-    }
+  .legend.low {
+    --swatch: 0.75;
+
+    padding-top: calc(0.4 * var(--rem));
+    font-size: calc(0.67 * var(--rem));
   }
 </style>

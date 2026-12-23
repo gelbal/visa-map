@@ -182,27 +182,44 @@ export function yearsSentences(reader: Iso3, data: Dataset): [own: string, recor
   return [own, records.filter(Boolean).join(' ')];
 }
 
-const inTheGroup = (id: string) => `the ${groupName(id).toLowerCase()}`;
+const inTheGroup = (id: string) => `the ${groupName(id)}`;
 
-const membersOf = (members: readonly Iso3[], data: Dataset) => `${members.length} countries, ${spreadOf(members, data)}`;
+const membersOf = (group: Members, data: Dataset) => `${group.members.length} countries, ${spreadOf(group, data)}`;
 
-/** The continents of a group, which describe it better than a name could. One with less than a fifth of the members is not named. */
-export function spreadOf(members: readonly Iso3[], data: Dataset): string {
-  const continents = [...Map.groupBy(members, (iso3) => data.country(iso3).region)]
-    .map(([region, { length }]) => ({ place: region === 'Americas' ? 'the Americas' : region, count: length }))
-    .toSorted((a, b) => b.count - a.count);
-  if (continents.length === 1) return `all in ${continents[0].place}`;
-  const named = continents.filter(({ count }) => count >= members.length / 5);
+interface Members {
+  /** Missing for the countries in no group. */
+  id?: string;
+  members: readonly Iso3[];
+}
+
+/** A group that is named after a part of a continent has that part counted apart, which explains the name. */
+const partsInName: Record<string, Record<string, string>> = {
+  commonwealth: { Caribbean: 'the Caribbean' },
+  'west-africa': { 'Western Africa': 'West Africa' },
+};
+
+/** The continents of a group, because its name leaves out many of its members. One with less than a fifth of the members is not named. */
+export function spreadOf({ id = '', members }: Members, data: Dataset): string {
+  const parts = partsInName[id] ?? {};
+  const split = new Set(members.map((iso3) => data.country(iso3)).filter(({ subregion }) => parts[subregion]).map(({ region }) => region));
+  const placeOf = (iso3: Iso3) => {
+    const { region, subregion } = data.country(iso3);
+    const continent = region === 'Americas' ? 'the Americas' : region;
+    return parts[subregion] ? `in ${parts[subregion]}` : `${split.has(region) ? 'elsewhere ' : ''}in ${continent}`;
+  };
+  const places = [...Map.groupBy(members, placeOf)].map(([place, { length }]) => ({ place, count: length })).toSorted((a, b) => b.count - a.count);
+  if (places.length === 1) return `all ${places[0].place}`;
+  const named = places.filter(({ count }) => count >= members.length / 5);
   const rest = members.length - named.reduce((sum, { count }) => sum + count, 0);
-  const parts = named.map(({ place, count }) => `${inWords(count)} in ${place}`);
-  return new Intl.ListFormat('en-GB').format(rest > 0 ? [...parts, `${inWords(rest)} elsewhere`] : parts);
+  const counts = named.map(({ place, count }) => `${inWords(count)} ${place}`);
+  return new Intl.ListFormat('en-GB').format(rest > 0 ? [...counts, `${inWords(rest)} elsewhere`] : counts);
 }
 
 export function groupSentence(name: string, iso3: Iso3, data: Dataset): string {
   const group = data.groupOf(LATEST, iso3);
   const Name = capitalised(name);
   if (!group) return `${Name} has no two-way door without a visa, so it is in no group.`;
-  const start = `${Name} is in ${inTheGroup(group.id)} of ${membersOf(group.members, data)}.`;
+  const start = `${Name} is in ${inTheGroup(group.id)} of ${membersOf(group, data)}.`;
   return data.isBetweenGroups(LATEST, iso3) ? `${start} In at least ${RUNS_ELSEWHERE} of ten runs of the method it landed elsewhere.` : start;
 }
 
@@ -238,7 +255,7 @@ export function doorsBetweenGroups(name: string, iso3: Iso3, data: Dataset): [he
   const largest = groups.reduce((best, group) => (group.count > best.count ? group : best));
   const withDoors = groups.filter(({ count }) => count > 0).length;
   const unreturned = unreturnedDoors(name, iso3, others('in'), data);
-  const text = `${capitalised(inTheGroup(largest.id))} has ${membersOf(largest.members, data)}. ${unreturned}`;
+  const text = `${capitalised(inTheGroup(largest.id))} has ${membersOf(largest, data)}. ${unreturned}`;
 
   if (withDoors === 0) return ['No group shares a two-way door with you', unreturned];
   if (largest.count > twoWay.length / 2) {

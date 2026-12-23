@@ -1,6 +1,6 @@
 // ABOUTME: Says in words what a country's place and colour mean in a scene.
 // ABOUTME: The tooltip, the screen-reader labels, and the group headings all use these words.
-import { communityNames } from '../colour/palette.ts';
+import type { palette } from '../colour/palette.ts';
 import type { Scene } from '../scene/scene.ts';
 import type { Iso3 } from './contract.ts';
 import { capitalised, nameInText } from './country-names.ts';
@@ -56,7 +56,22 @@ function groupIn(snapshot: string, iso3: Iso3, data: Dataset): string {
   return group ? groupName(group.id) : NO_GROUP;
 }
 
-export const groupName = (id: string) => capitalised(`${(communityNames as Record<string, string>)[id]} group`);
+/**
+ * Where more than half of a group's members are. In the latest snapshot, more than half of the countries there are in the group too.
+ * A name says nothing about the other members, who can be anywhere, or about why the group exists.
+ */
+const groupPlaces: Record<keyof typeof palette.communities, string> = {
+  west: 'Europe',
+  commonwealth: 'Africa and Caribbean',
+  eurasia: 'Asia',
+  'west-africa': 'West Africa',
+  gulf: 'Gulf',
+  'south-asia': 'India, Nepal and Bhutan',
+  'sudan-syria': 'Sudan and Syria',
+};
+
+export const groupPlace = (id: string) => (groupPlaces as Record<string, string>)[id];
+export const groupName = (id: string) => `${groupPlace(id)} group`;
 
 /** Speaks to the reader about their own passport, and names any other. */
 export function relationLabel(relation: Relation, { reader, subject }: Scene, data: Dataset): string {

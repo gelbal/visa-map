@@ -17,7 +17,7 @@ LEAST_CONFIDENCE = 0.7
 
 # A group keeps its identity across the years through the anchor country it contains. The first
 # anchor found wins, so a small bloc that joins a larger one takes the larger one's identity.
-# The page calls each group by its colour, because no region or reason describes all of its members.
+# The names are not in the data: the page has them, because no region or reason describes all of the members.
 ANCHORS = [
     ("west", "DEU"),
     ("commonwealth", "ZAF"),

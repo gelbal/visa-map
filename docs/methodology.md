@@ -115,13 +115,22 @@ Two-way doors inside groups go far beyond chance. Part of the gap between 23.8% 
 
 The other three rows are close to what the shuffle gives. One-way doors between groups, and the side they open for, follow almost entirely from some passports opening more doors than others. That is why the story says a one-way door usually opens for the passport with more doors, and never that a group is favoured. The figure for the largest group is still in `findings.json` as `one-way-favours-largest-group`, with its shuffled value beside it, but the story does not use it: that group holds most of the passports with many doors, so the number says little about the group.
 
-**Names.** The groups are called by their colours: blue, pink, purple and yellow. A name such as "Asia and Russia" would be wrong for Brazil, Peru and Egypt, which are in the same group, and a number would suggest an order. On the page each group is introduced by the number of its members on each continent. Nothing in the data explains why a group exists, and a colour does not pretend to.
+**Names.** Each group is named after a part of the world that passes two tests in the latest data: more than half of the group's members are there, and more than half of the countries there are in the group.
+
+| Group | Members there | Of all countries there |
+|---|---|---|
+| Europe | 42 of 72 | 42 of 45 |
+| Africa and Caribbean | 38 of 49 | 38 of 67 |
+| Asia | 34 of 43 | 34 of 51 |
+| West Africa | 14 of 24 | 14 of 16 |
+
+The parts of the world are those of the United Nations. "The Americas" fails the second test: 15 of its 35 countries are in the group with Europe and 17 in the group with Africa. Africa alone fails it as well, with 25 of 54, because the west of the continent has a group of its own. It passes together with the Caribbean, whose 13 countries are all in the group. In every earlier year too, more than half of each group's members were in the place that names it. A name says nothing about the other members, such as the United States in the Europe group or Brazil in the Asia group, so the page introduces each group with the number of its members in the place that names it, and in every continent with at least a fifth of them. Nothing in the data explains why a group exists, and a name does not claim to.
 
 **Do the groups follow the map?** Mostly. For each of the 22 subregions of the United Nations the group with the most of its countries was found. Of the 188 countries that belong to a group, 158 (84.0%) are in the group that is most common around them, and 30 are not.
 
 An exception is robust if the country lands with its group in at least 70% of the runs, and if it is in the same group when the method splits a little less readily or a little more (resolution 0.9 and 1.1, where the story uses 1.0). A group at another resolution is recognised by one country in it, such as Germany or Russia. 23 of the 30 pass. The seven that do not are Brazil, the Gambia, Ghana, Macao, Moldova, Peru and São Tomé and Príncipe. The test is about the country's own group. What is most common around it can change as well: at 1.1 Bolivia is in the most common group of South America, and Kiribati in one of the two that share first place in Micronesia. The share itself moves little: it is 85.1% at 0.9 and 81.9% at 1.1. Those two shares were worked out once by hand, and they are not part of the build.
 
-Eastern Asia is the only subregion with a tie: three of its places are in the blue group (Japan, South Korea and Taiwan) and three in the purple one (China, Macao and Mongolia). In a tie, the group with more members worldwide counts as the most common one, so the second three are listed as exceptions. The other choice would list the first three instead, and the share would be the same.
+Eastern Asia is the only subregion with a tie: three of its places are in the Europe group (Japan, South Korea and Taiwan) and three in the Asia group (China, Macao and Mongolia). In a tie, the group with more members worldwide counts as the most common one, so the second three are listed as exceptions. The other choice would list the first three instead, and the share would be the same.
 
 ## The preliminary study of 2014
 

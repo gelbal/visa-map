@@ -168,7 +168,7 @@ export function crosses({ x1, y1, x2, y2 }: Line, { left, top, right, bottom }: 
   return from <= to;
 }
 
-const NARROW_LETTERS = /[ijltfrI.,:;'’()|· ]/;
+const NARROW_LETTERS = /[ijltfrI.,:;'’()|· \u00a0]/;
 const WIDE_LETTERS = /[mwMWÅÇGOQ%–]/;
 
 /** A slightly generous estimate for bold Overpass, so that measuring never needs the browser. */

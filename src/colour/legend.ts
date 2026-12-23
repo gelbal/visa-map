@@ -1,13 +1,15 @@
 // ABOUTME: Decides what the legend of a scene explains: only colours that appear and are not labelled already.
 // ABOUTME: Every colour comes with words, so nothing depends on seeing the colour.
 import type { Dataset, RelationGroup } from '../data/dataset.ts';
-import { comparisonLabel, groupName, NO_GROUP, relationLabel } from '../data/facts.ts';
+import { comparisonLabel, groupName, groupPlace, NO_GROUP, relationLabel } from '../data/facts.ts';
 import type { Scene } from '../scene/scene.ts';
 import { accessColour, communityColour, isOnline } from './paint.ts';
 import { palette } from './palette.ts';
 
 export interface LegendEntry {
   text: string;
+  /** For a picture without room for all of the text. */
+  shortText?: string;
   colour: string | undefined;
   hatched?: boolean;
   dashed?: boolean;
@@ -61,7 +63,7 @@ export function legendFor(scene: Scene, data: Dataset): LegendContent {
 
 function groupColours(snapshot: string, data: Dataset): LegendEntry[] {
   const groups = data.communities(snapshot)?.groups ?? [];
-  return [...groups.map(({ id }) => ({ text: groupName(id), colour: communityColour(id) })), { text: NO_GROUP, colour: palette.ungrouped }];
+  return [...groups.map(({ id }) => ({ text: groupName(id), shortText: groupPlace(id), colour: communityColour(id) })), { text: NO_GROUP, colour: palette.ungrouped }];
 }
 
 /** In the grid of all rules, the row is the passport and the column is the place it wants to enter. */

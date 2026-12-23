@@ -43,7 +43,7 @@ One string per passport, one character per destination, in `order`. Character co
 `{ method, snapshots: { "<id>": { modularity, stability, groups: [{ id, members: [iso3...], confidence: { iso3: 0..1 }, makeup: { region: count } }], ungrouped: [iso3...], order: [iso3...] } } }`
 
 - Group `id` is stable across snapshots, so a colour can be tied to it: `west`, `commonwealth`, `eurasia`, `west-africa`, `gulf`, `south-asia`, `sudan-syria`. Not every group exists in every snapshot. Groups are listed largest first, and groups of equal size in the order given here.
-- Groups have no names. The page calls each one by its colour (`communityNames` in `src/colour/palette.ts`) and says on which continents its members are, because no region describes all of them. `makeup` counts the members per UN region, largest first. Never show a group `id` on the page.
+- Groups have no names here. The page names each one after the part of the world where more than half of its members are (`groupPlaces` in `src/data/facts.ts`), and says on which continents its members are, because no region describes all of them. `makeup` counts the members per UN region, largest first. Never show a group `id` on the page.
 - `order` lists all 199 countries for the matrix view: group by group, largest first, then by open doors, with the ungrouped countries last.
 - `modularity` is the score of the split, where 0 is no better than chance. `stability` says how much the runs agree, where 1 is identical.
 - `confidence` is the share of runs in which the country landed with most of its group. Below the finding `method-confidence-cutoff`, a country stands between groups. `method-runs` is the number of runs.

@@ -94,30 +94,30 @@ describe('the groups of the reader', () => {
     const { groups } = data.communities('latest')!;
     const own = data.groupOf('latest', iso3);
     const twoWay = everyPassport.filter((other) => data.relation('latest', iso3, other) === 'both');
-    const counts = groups.map(({ id, members }) => ({ group: groupName(id).toLowerCase(), count: members.filter((member) => twoWay.includes(member)).length }));
+    const counts = groups.map(({ id, members }) => ({ group: groupName(id), count: members.filter((member) => twoWay.includes(member)).length }));
     const some = counts.filter(({ count }) => count > 0);
     const [headline, text] = doorsBetweenGroups(name, iso3, data);
 
     const spread = headline.match(/ are spread over (\w+) groups$/);
     if (spread) expect(spread[1]).toBe(inWords(some.length));
     if (spread) expect(some.length).toBeGreaterThan(1);
-    const only = headline.match(/^Only the (\w+ group) shares a two-way door with you$/);
+    const only = headline.match(/^Only the ([\w ]+ group) shares a two-way door with you$/);
     if (only) expect(some.map(({ group }) => group)).toEqual([only[1]]);
     const none = headline === 'No group shares a two-way door with you';
     if (none) expect(some).toEqual([]);
-    const most = headline.match(/^(Most|Both|All \w+) of your two-way doors lead to the (\w+ group)$/);
+    const most = headline.match(/^(Most|Both|All \w+) of your two-way doors lead to the ([\w ]+ group)$/);
     if (most) {
       const { count } = counts.find(({ group }) => group === most[2])!;
       expect(count).toBeGreaterThan(twoWay.length / 2);
       expect(most[1] === 'Most').toBe(count < twoWay.length);
-      const { members } = groups.find(({ id }) => groupName(id).toLowerCase() === most[2])!;
-      expect(text).toContain(`The ${most[2]} has ${members.length} countries, ${spreadOf(members, data)}.`);
-      expect(text.includes('groups follow the whole pattern of links')).toBe(own !== undefined && groupName(own.id).toLowerCase() !== most[2]);
+      const group = groups.find(({ id }) => groupName(id) === most[2])!;
+      expect(text).toContain(`The ${most[2]} has ${group.members.length} countries, ${spreadOf(group, data)}.`);
+      expect(text.includes('groups follow the whole pattern of links')).toBe(own !== undefined && groupName(own.id) !== most[2]);
     }
     expect([spread, most, only, none].filter(Boolean), headline).toHaveLength(1);
 
     if (own) {
-      const place = `the ${groupName(own.id).toLowerCase()} of ${own.members.length} countries, ${spreadOf(own.members, data)}.`;
+      const place = `the ${groupName(own.id)} of ${own.members.length} countries, ${spreadOf(own, data)}.`;
       expect(groupSentence(name, iso3, data)).toContain(` is in ${place}`);
     } else {
       expect(everyPassport.filter((other) => linked(iso3, other))).toEqual([]);
@@ -132,28 +132,36 @@ describe('where the members of a group are', () => {
     (data.communities(id)?.groups ?? []).map(({ id: group, members }) => ({ snapshot: id, group, members }))
   ));
 
-  it.each(everyGroup)('adds up for the $group group of $snapshot', ({ members }) => {
-    const spread = spreadOf(members, data);
+  it.each(everyGroup)('adds up for the $group group of $snapshot', ({ group, members }) => {
+    const spread = spreadOf({ id: group, members }, data);
     const only = spread.match(/^all in (?:the )?(\w+)$/);
     if (only) return expect(members.every((iso3) => data.country(iso3).region === only[1])).toBe(true);
-    let [sum, named] = [0, 0];
+    // A part of a continent that the group is named after is counted apart from the rest of the continent.
+    const parts: Record<string, string> = { Caribbean: 'Caribbean', 'West Africa': 'Western Africa' };
+    const named = Object.keys(parts).filter((part) => spread.includes(part)).map((part) => parts[part]);
+    const isIn = (iso3: string, place: string) => {
+      const { region, subregion } = data.country(iso3);
+      return parts[place] ? subregion === parts[place] : region === place && !named.includes(subregion);
+    };
+    let [sum, told] = [0, 0];
     for (const part of spread.split(/, | and /)) {
-      const [, count, region] = part.match(/^(\w+) (?:in (?:the )?(\w+)|elsewhere)$/)!;
-      const inRegion = members.filter((iso3) => data.country(iso3).region === region).length;
+      const [, count, isRest, place] = part.match(/^(\w+) (elsewhere ?)?(?:in (?:the )?([\w ]+))?$/)!;
       const number = Array.from({ length: members.length + 1 }, (_, i) => inWords(i)).indexOf(count);
-      if (region) expect(number).toBe(inRegion);
-      if (region) named += number;
+      if (place) expect(number).toBe(members.filter((iso3) => isIn(iso3, place)).length);
+      if (place) expect(isRest !== undefined).toBe(named.some((subregion) => data.countries.some((country) => country.subregion === subregion && country.region === place)));
+      if (place) told += number;
       sum += number;
     }
     expect(sum).toBe(members.length);
-    expect(named).toBeGreaterThan(members.length / 2);
+    expect(told).toBeGreaterThan(members.length / 2);
   });
 
   it('reads as plain words', () => {
-    const spread = (id: string) => spreadOf(data.communities('latest')!.groups.find((group) => group.id === id)!.members, data);
+    const spread = (id: string) => spreadOf(data.communities('latest')!.groups.find((group) => group.id === id)!, data);
     expect(spread('west')).toBe('42 in Europe, 15 in the Americas and 15 elsewhere');
     expect(spread('eurasia')).toBe('34 in Asia and nine elsewhere');
-    expect(spread('west-africa')).toBe('all in Africa');
+    expect(spread('commonwealth')).toBe('25 in Africa, 13 in the Caribbean and 11 elsewhere');
+    expect(spread('west-africa')).toBe('14 in West Africa and 10 elsewhere in Africa');
   });
 });
 
@@ -165,23 +173,23 @@ describe('the neighbours of the reader', () => {
     const own = data.groupOf('latest', iso3);
     const alike = others.filter((other) => (own ? own.members.includes(other) : data.groupOf('latest', other)));
     const sentence = neighbourSentence(name, iso3, data);
-    expect(sentence).toContain(own ? `in the ${groupName(own.id).toLowerCase()}` : 'is in no group');
+    expect(sentence).toContain(own ? `in the ${groupName(own.id)}` : 'is in no group');
     const total = others.length;
     const count = alike.length;
     const groupless = others.filter((other) => !data.groupOf('latest', other)).length;
     expect(/ and (one is|\w+ are) in none\.$/.test(sentence), sentence).toBe(own !== undefined && total > 1 && groupless > 0);
     if (total === 1) expect(sentence).toMatch(count === 1 ? / is in / : / is not in /);
     else if (count === 0) expect(sentence).toContain(`None of the ${inWords(total)} other countries in`);
-    else if (count === total && total === 2 && own) expect(sentence).toMatch(/^Both other countries in .* are in the \w+ group with /);
+    else if (count === total && total === 2 && own) expect(sentence).toMatch(/^Both other countries in .* are in the [\w ]+ group with /);
     else if (count === total) expect(sentence).toMatch(new RegExp(`all ${inWords(total)} other countries in`, 'i'));
     else expect(sentence).toMatch(new RegExp(`of the ${inWords(total)} other countries in .*${inWords(count)}|${inWords(count)} of the ${inWords(total)} other countries in`, 'i'));
     expect(sentence).toMatch(/^[A-Z].*\.$/);
   });
 
   it('are described in plain words', () => {
-    expect(neighbourSentence('Türkiye', 'TUR', data)).toMatch(/^Of the \d+ other countries in Western Asia, \d+ are in the purple group with Türkiye, and .* in none\.$/);
+    expect(neighbourSentence('Türkiye', 'TUR', data)).toMatch(/^Of the \d+ other countries in Western Asia, \d+ are in the Asia group with Türkiye, and .* in none\.$/);
     expect(neighbourSentence('Afghanistan', 'AFG', data)).toMatch(/^Afghanistan is in no group, although .* other countries in Southern Asia are\.$/);
-    expect(neighbourSentence('Canada', 'CAN', data)).toBe('The only other country in Northern America is in the blue group with Canada.');
+    expect(neighbourSentence('Canada', 'CAN', data)).toBe('The only other country in Northern America is in the Europe group with Canada.');
     // The region has the same name as one of its countries.
     expect(neighbourSentence('Micronesia', 'FSM', data)).toMatch(/other countries in the region of Micronesia, /);
   });

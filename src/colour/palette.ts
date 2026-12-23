@@ -49,17 +49,6 @@ export const palette = {
   },
 } as const;
 
-/** The groups go by their colours: a region or a member in the name would be wrong for many of the others. */
-export const communityNames: Record<keyof typeof palette.communities, string> = {
-  west: 'blue',
-  commonwealth: 'pink',
-  eurasia: 'purple',
-  'west-africa': 'yellow',
-  gulf: 'light blue',
-  'south-asia': 'brown',
-  'sudan-syria': 'lilac',
-};
-
 const DARK_INK = '#12241a';
 const LIGHT_INK = '#ffffff';
 

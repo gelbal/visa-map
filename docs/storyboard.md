@@ -20,7 +20,7 @@ One mark per country survives every scene. The reader's is orange from the first
 
 | # | Id | Claim shown | Layout | Colour | Evidence on the graphic |
 |---|---|---|---|---|---|
-| 0 | opening | Passports open very different numbers of doors | bars under the title | openness | One bar per passport, height from zero, the reader's in orange. The picker sits inside a sentence: "I hold a passport from ___" |
+| 0 | opening | Passports open very different numbers of doors, and that is only one way to look at them | bars under the title, in three pictures | openness, then community | One bar per passport, height from zero, the reader's in orange with its name and count. The picker sits inside a sentence: "I hold a passport from ___". The pictures: doors (scene 4a), people (4b), groups (7a) |
 | 1 | `choose` | A passport decides where you need permission first | map | openness | Reader's country in orange |
 | 2a | `your-doors` | Where the reader can go | map | access | Direct labels on a few doors |
 | 2b | `your-queues` | The same places by rule | by-access | access | Count beside every queue. The reader's own country is left out, because it stands in the text |
@@ -30,7 +30,7 @@ One mark per country survives every scene. The reader's is orange from the first
 | 5 | `both-directions` | Letting everyone in does not mean being let in everywhere | by-balance | openness | Scatter. Across: doors the passport opens. Up: passports the country admits. Diagonal where they are equal. Outliers named, reader named. Marks that would cover each other move apart, by five doors at most, and the text says so |
 | 6a | `two-doors` | What one-way means | tiles | relation, spotlight on the reader's examples | An arrow for each kind of door the reader has: both ways, out, in. Each stated in words |
 | 6b | `one-way` | The reader's doors by direction | by-relation | relation | Four counted blocks |
-| 7a | `groups` | Two-way doors form a few large groups, much tighter than chance would give | by-community | community | Colour name, count and continents of each; countries between groups marked |
+| 7a | `groups` | Two-way doors form a few large groups, much tighter than chance would give | by-community | community | Name, count and continents of each; countries between groups marked |
 | 7b | `groups-on-the-map` | The groups mostly follow the map, with exceptions | map | community | Names on the countries that the text mentions: those in a group from elsewhere, and two regions that are divided. How many of the reader's neighbours are in the same group |
 | 8a | `every-rule` | Open doors mostly go both ways inside a group, and one way between groups | matrix | relation of each pair | Every passport against every destination, ordered by group. Share of doors open written in each block. The reader's row and column outlined in orange |
 | 8b | `between-groups` | The same thing for the reader | by-community | relation | Counts per group |
@@ -44,7 +44,7 @@ One mark per country survives every scene. The reader's is orange from the first
 - **4a and 4b** make the claim readable. A recoloured tile grid asks the reader to trust the sentence. Here half of all countries and half of all people are two lines on one chart, and the difference between them is a visible height. The words are "half of", never "the middle passport" or "the middle person".
 - **5** is a claim about two quantities, so it gets two axes. It shows what a passport ranking leaves out: who a country lets in.
 - **8a** is the payoff. All the rules, once, in an order that comes from the communities. Two-way groups are the solid blocks on the diagonal. One-way relations are the blocks that are filled on one side of the diagonal and empty on the other.
-- **7b** asks what the groups add to what a map already tells. Most of the answer is "little", so the text goes to the exceptions. It names only countries that stay in their group when the settings of the method change, and calls the others close calls. In Eastern Asia two groups are equally common, so the text calls no country there an exception and says that the region is divided. It calls each group by its colour, because the names of places were wrong for some of the members.
+- **7b** asks what the groups add to what a map already tells. Most of the answer is "little", so the text goes to the exceptions. It names only countries that stay in their group when the settings of the method change, and calls the others close calls. In Eastern Asia two groups are equally common, so the text calls no country there an exception and says that the region is divided. It names the group each time, because the name of a group says where most of its members are and not all of them.
 - **9** shows change with a line each, so gains and losses are both visible. It uses the only measure that is comparable since 2018 and says so.
 
 ## Rules for the graphic
@@ -55,7 +55,7 @@ One mark per country survives every scene. The reader's is orange from the first
 - An arrow runs the way people may travel, and its head stays clear of the tile it points at.
 - A picture is offered only for the years whose data can answer it. A pandemic closure is a lighter grey than a refusal, because it was not for good.
 - The keyboard reaches everything a pointer does. Arrows move to a neighbour, a letter to the next country that starts with it.
-- Groups go by their colours. The first scene that uses them shows the members as tiles, and their continents in words. Where the tiles have another colour, a mark of the group's colour stands before its name.
+- Groups go by the part of the world where more than half of their members are: Europe, Africa and Caribbean, Asia, West Africa. The word "group" stays with the name wherever a number follows, because the group is not the continent. The first scene of the story that uses them says so, shows the members as tiles, and gives the number of members in the place that names the group and in every continent with at least a fifth of them. The opening only shows that they exist: it says that most doors are two-way inside a group, never that all are. Where the tiles have another colour, a mark of the group's colour stands before its name.
 - The reader's country stands in a sentence on every page, highlighted in the orange it has in the picture. Pressing it opens a field with every country, right there in the text. The second country of a comparison works the same way in a paler orange. There is no separate key for either, and a list about one country, or about two, leaves them out.
 - No text explains how to use the page. A control has to look like one.
 - The text says "I" or uses the passive, never "we": one person made this.

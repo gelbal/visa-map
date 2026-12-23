@@ -1,10 +1,11 @@
 // ABOUTME: Tests what colour a country gets in each scene, and that colours stay apart for everyone.
 // ABOUTME: Simulates the three kinds of colour blindness and measures distance in the OKLab colour space.
 import { describe, expect, it } from 'vitest';
-import { communityNames, doorBands, palette } from '../../src/colour/palette.ts';
+import { doorBands, palette } from '../../src/colour/palette.ts';
 import { legendFor } from '../../src/colour/legend.ts';
 import { paintCountries } from '../../src/colour/paint.ts';
 import { Dataset } from '../../src/data/dataset.ts';
+import { groupName } from '../../src/data/facts.ts';
 import { colours, sceneFor, type Scene } from '../../src/scene/scene.ts';
 import { communities, countries, matrices, meta } from './real-data.ts';
 
@@ -101,9 +102,9 @@ describe('legendFor', () => {
     expect(texts({ layout: 'matrix', colour: 'community' }, 'TUR')).toHaveLength(4);
   });
 
-  it('calls each group by its colour', () => {
+  it('calls each group by its name', () => {
     expect(texts({ layout: 'map', colour: 'community' }, 'TUR')).toEqual(
-      ['Blue group', 'Pink group', 'Purple group', 'Yellow group', 'In no group', 'Dashed: between groups'],
+      ['Europe group', 'Africa and Caribbean group', 'Asia group', 'West Africa group', 'In no group', 'Dashed: between groups'],
     );
   });
 });
@@ -171,19 +172,9 @@ describe.each(Object.entries(vision))('with %s', (_, matrix) => {
   });
 });
 
-describe('the names of the groups', () => {
-  it('are the colours that a reader sees', () => {
-    const hueOf = (hex: string) => {
-      const [, a, b] = oklab(linearRgb(hex));
-      return (Math.atan2(b, a) * 180) / Math.PI;
-    };
-    const expected: Record<string, number> = { blue: -100, pink: -5, purple: -50, yellow: 105, 'light blue': -125, brown: 40, lilac: -70 };
-    expect(Object.keys(communityNames).toSorted()).toEqual(Object.keys(palette.communities).toSorted());
-    for (const [id, colour] of Object.entries(palette.communities)) {
-      const name = communityNames[id as keyof typeof communityNames];
-      const turn = Math.abs(((hueOf(colour) - expected[name] + 540) % 360) - 180);
-      expect(turn, `${name} for ${colour}, hue ${hueOf(colour)}`).toBeLessThan(25);
-    }
+describe('the colours of the groups', () => {
+  it('each have a name to go with them', () => {
+    for (const id of Object.keys(palette.communities)) expect(groupName(id), id).toMatch(/^[A-Z][\w, ]+ group$/);
   });
 });
 

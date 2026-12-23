@@ -17,7 +17,7 @@ export const isNarrow = (box: Box) => box.width < NARROW;
 
 /**
  * A picture this low is on a screen of at most 24rem, such as a phone held sideways: the bar and the margins take the rest.
- * The stylesheets make the legend small there too.
+ * The legend is small there too.
  */
 const LOW = 304;
 export const isLow = ({ height, textScale = 1 }: Box) => height < LOW * textScale;

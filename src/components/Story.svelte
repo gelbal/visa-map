@@ -139,7 +139,10 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
     To find groups, visas on arrival are set aside. Here two countries are linked only if each lets the other’s citizens in without a
     visa, or with a short online registration. A computer then looks for sets of countries with many links to each other.
   </p>
-  <p>{@render about(groupSentence(READER, reader, data))}</p>
+  <p>
+    {@render about(groupSentence(READER, reader, data))} A group is named after the part of the world where more than half of its members
+    are. The others can be anywhere: {reader === 'USA' ? 'Japan' : 'the United States'} is in the Europe group.
+  </p>
   <p>
     Now count visas on arrival again. Of the pairs inside a group with an open door, {facts.percent('one-way-share-inside')} are open one way only. Keep the groups and every
     country’s number of doors, deal the doors out at random, and it would be {facts.percent('one-way-share-inside-chance')}. Part of
@@ -159,12 +162,12 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
     {@render about(neighbourSentence(READER, reader, data))}
   </p>
   <p>
-    Others stand apart from their neighbours. Israel is in the blue group, with most of Europe. Singapore and Bangladesh are in the pink
-    one, with most of eastern and southern Africa. Egypt is in the purple one, with most of Asia.
+    Others stand apart from their neighbours. Israel is in the Europe group. Singapore and Bangladesh are in the Africa and Caribbean
+    group. Egypt is in the Asia group.
   </p>
   <p>
-    Some regions are divided. In Eastern Asia, Japan is in the blue group and China in the purple one. In South America, Brazil and Peru
-    are in the purple group, and most others in the blue one. Those two are close calls: they change groups when the settings of the
+    Some regions are divided. In Eastern Asia, Japan is in the Europe group and China in the Asia one. In South America, Brazil and Peru
+    are in the Asia group, and most others in the Europe one. Those two are close calls: they change groups when the settings of the
     method change a little.
   </p>
 </section>
