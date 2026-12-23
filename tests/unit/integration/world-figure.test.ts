@@ -125,6 +125,21 @@ test('turns tiles into bars that stand on the axis and are as high as their numb
   expect(outline('IND').getBoundingClientRect().width).toBeGreaterThan(20 * outline('NPL').getBoundingClientRect().width);
 });
 
+test('colours the bars by who a country lets in, and says so for each of them', async () => {
+  const { show } = await renderFigure({ layout: 'by-doors' }, { reader: 'TUR' });
+  await show({ layout: 'by-doors', colour: 'admission', subject: 'DEU' });
+  await expect.poll(() => outline('JPN').getAttribute('fill')).toBe(palette.access.F);
+  expect(outline('GHA').getAttribute('fill')).toBe(palette.access.R);
+  await expect.element(page.getByText('Let in by Schengen')).toBeInTheDocument();
+
+  await show({ layout: 'by-doors', colour: 'admission', subject: 'TGO' });
+  await expect.poll(() => outline('JPN').getAttribute('fill')).toBe(palette.access.R);
+  expect(outline('GHA').getAttribute('fill')).toBe(palette.access.F);
+  // The reader keeps their own colour whatever the country decides.
+  expect(outline('TUR').getAttribute('fill')).toBe(palette.selected);
+  await expect.element(page.getByText('Let in by Togo')).toBeInTheDocument();
+});
+
 test('dashes contested borders on the map only', async () => {
   const { show } = await renderFigure();
   const opacity = () => getComputedStyle(document.querySelector('.disputed')!).opacity;

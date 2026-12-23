@@ -1,9 +1,9 @@
 // ABOUTME: Decides what the legend of a scene explains: only colours that appear and are not labelled already.
 // ABOUTME: Every colour comes with words, so nothing depends on seeing the colour.
 import type { Dataset, RelationGroup } from '../data/dataset.ts';
-import { comparisonLabel, groupName, groupPlace, NO_GROUP, relationLabel } from '../data/facts.ts';
+import { admissionHost, comparisonLabel, groupName, groupPlace, NO_GROUP, relationLabel } from '../data/facts.ts';
 import type { Scene } from '../scene/scene.ts';
-import { accessColour, communityColour, isOnline } from './paint.ts';
+import { accessColour, admissionColour, communityColour, isOnline } from './paint.ts';
 import { palette } from './palette.ts';
 
 export interface LegendEntry {
@@ -46,6 +46,17 @@ export function legendFor(scene: Scene, data: Dataset): LegendContent {
           hatched: isOnline(code),
         })),
       };
+    case 'admission': {
+      const host = admissionHost(scene, data);
+      const sides = [true, false].filter((isLetIn) => (
+        data.codes.some((iso3) => iso3 !== subject && data.letsIn(snapshot, subject, iso3) === isLetIn)
+      ));
+      // Next to its opposite, the second entry needs no name, and both fit on one line of a phone.
+      const refusal = sides.length === 1 ? `Not let in by ${host}` : 'Not let in';
+      return {
+        entries: sides.map((isLetIn) => ({ text: isLetIn ? `Let in by ${host}` : refusal, colour: admissionColour(isLetIn) })),
+      };
+    }
     case 'relation':
       return layout === 'by-relation' ? NOTHING : { entries: inRelation(present(data.relations(snapshot, subject)), relationLabel) };
     case 'comparison':

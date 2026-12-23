@@ -58,6 +58,8 @@ interface Limits {
   reach?: number;
   /** Names of a few marks in a column: a higher mark has the higher name. */
   isColumn?: boolean;
+  /** A name that would stick out at the side slides back into the picture. */
+  slides?: boolean;
 }
 
 const centre: typeof directions = [[0, 0], ...directions];
@@ -82,7 +84,7 @@ function ordersOf<T>(items: T[]): T[][] {
 }
 
 function placeInTurn(
-  names: Name[], { marks, words = [] }: Taken, box: Box, size: number, { widest = Infinity, reach = REACH, isColumn }: Limits,
+  names: Name[], { marks, words = [] }: Taken, box: Box, size: number, { widest = Infinity, reach = REACH, isColumn, slides }: Limits,
 ): PlacedName[] {
   const placed: PlacedName[] = [];
   for (const { text, mark, isCentred } of names) {
@@ -93,7 +95,9 @@ function placeInTurn(
     const places = isColumn
       ? placesBeside(mark, width, height, box.width)
       : placesAround(mark, width, height, isCentred ? centre : directions, reach);
-    for (const rect of places) {
+    for (const place of places) {
+      const shift = slides ? Math.max(0, -place.left) - Math.max(0, place.right - box.width) : 0;
+      const rect = { ...place, left: place.left + shift, right: place.right + shift };
       const leader = leaderBetween(mark, rect, isColumn);
       const isInside = rect.left >= 0 && rect.right <= box.width && rect.top >= 0 && rect.bottom <= box.height;
       const isFree = ![...marks, ...texts].some((other) => overlap(rect, other));

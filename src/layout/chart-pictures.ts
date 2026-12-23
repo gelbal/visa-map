@@ -6,7 +6,7 @@ import { namedIn } from '../scene/names.ts';
 import type { Scene } from '../scene/scene.ts';
 import { layBars } from './bars.ts';
 import { drawNames, frame, rectOf, rectOfWords, segment, type Stroke, type Words } from './drawing.ts';
-import { overlap, placeLabels, textWidth, type Name, type PlacedName, type Rect } from './labels.ts';
+import { overlap, placeLabels, textWidth, wrapText, type Name, type PlacedName, type Rect } from './labels.ts';
 import { layLines } from './lines.ts';
 import { isLow, isNarrow, type Box, type Placement, type Point } from './placement.ts';
 import { layScatter, type Scatter } from './scatter.ts';
@@ -39,7 +39,8 @@ export function pictureBars(scene: Scene, data: Dataset, box: Box): Picture {
   const { small, normal } = textSizes(box);
 
   const middle = halfwayIn(values, () => 1);
-  const guides = [
+  const isSplit = scene.colour === 'admission' && !byPeople;
+  const guides = isSplit ? halvesOfBothSides(scene, data, values, placements) : [
     {
       x: placements[middle].x,
       height: byPeople ? 0.99 : 0.8,
@@ -58,28 +59,31 @@ export function pictureBars(scene: Scene, data: Dataset, box: Box): Picture {
   const caption = byPeople ? 'Each bar is as wide as its country’s population' : ranked;
   const words: Words[] = [...axis.words, { kind: 'tick', text: caption, x: plot.left, y: plot.bottom + small * 1.6, size: small }];
 
-  const under: Stroke[] = [];
-  const guideLines: Rect[] = [];
-  for (const { x, height, title, value } of guides) {
-    const lines = [title, `${value} ${direction === 'out' ? 'doors' : 'passports'} or fewer`];
-    const end = Math.max(x - 6, ...lines.map((text) => textWidth(text, normal)));
-    const wordsAt = (top: number) => lines.map((text, i): Words => (
-      { kind: 'note', text, x: end, y: top + normal * (0.8 + i * 1.2), size: normal, anchor: 'end' }
-    ));
-    const isFree = (top: number) => !wordsAt(top).some((own) => words.some((other) => overlap(rectOfWords(own), rectOfWords(other))));
-    let top = plot.yOf(plot.most * height);
-    while (!isFree(top) && top < plot.yOf(value)) top += normal / 4;
-    under.push({ kind: 'guide', d: segment(x, plot.yOf(value), x, top) });
-    words.push(...wordsAt(top));
-    guideLines.push({ left: x - 3, right: x + 3, top, bottom: plot.yOf(value) });
-  }
-
+  const bars = placements.map(rectOf);
   const names = mostImportant(scene, data, box).map((iso3): Name => {
-    const { left, right, top } = rectOf(placements[data.codes.indexOf(iso3)]);
+    const { left, right, top } = bars[data.codes.indexOf(iso3)];
     return { text: `${data.country(iso3).name} ${data.doors(direction, snapshot, iso3)}`, mark: { left, right, top, bottom: top + 2 } };
   });
-  const taken = { marks: [...placements.map(rectOf), ...guideLines], words: words.map(rectOfWords) };
-  const drawn = drawNames(placeLabels(names, taken, box, normal), normal);
+  // Two lines with words leave little room on a phone, so the reader's name goes first there.
+  const columns = guides.map(({ x, height, value }): Rect => ({ left: x - 3, right: x + 3, top: isSplit ? 0 : plot.yOf(plot.most * height), bottom: plot.yOf(value) }));
+  const first = isSplit ? placeLabels(names.slice(0, 1), { marks: [...bars, ...columns], words: words.map(rectOfWords) }, box, normal, { slides: true }) : [];
+
+  const under: Stroke[] = [];
+  const guideLines: Rect[] = [];
+  const lines = guides.map(({ x, height, title, value }): HalfwayLine => (
+    { x, top: plot.yOf(plot.most * height), bottom: plot.yOf(value), title, value, unit: direction === 'out' ? 'doors' : 'passports' }
+  ));
+  const inTheWay = { marks: [...bars, ...columns], words: [...words.map(rectOfWords), ...first.map(({ rect }) => rect)] };
+  for (const [i, own] of wordsOfLines(lines, inTheWay, box, normal).entries()) {
+    const { x, bottom } = lines[i];
+    const top = own.length > 0 ? own[0].y - normal * 0.8 : lines[i].top;
+    under.push({ kind: 'guide', d: segment(x, bottom, x, top) });
+    words.push(...own);
+    guideLines.push({ left: x - 3, right: x + 3, top, bottom });
+  }
+
+  const taken = { marks: [...bars, ...guideLines], words: [...words.map(rectOfWords), ...first.map(({ rect }) => rect)] };
+  const drawn = drawNames([...first, ...placeLabels(names.slice(first.length), taken, box, normal)], normal);
   return {
     placements,
     under: [...axis.strokes, ...under],
@@ -286,6 +290,74 @@ function halfwayIn(values: number[], weightOf: (i: number) => number): number {
   const total = order.reduce((sum, i) => sum + weightOf(i), 0);
   let passed = 0;
   return order.find((i) => (passed += weightOf(i)) >= total / 2)!;
+}
+
+interface HalfwayLine {
+  x: number;
+  /** Where the line would like to end, and the top of the bar it stands on. */
+  top: number;
+  bottom: number;
+  title: string;
+  value: number;
+  unit: string;
+}
+
+/**
+ * The words of a halfway line stand to its left, or to its right if there is more room, as high as wanted, or else lower or higher.
+ * In a narrow picture they may take more and shorter lines. Two lines compete for room, so either may choose first.
+ * A line whose words find no place is drawn without them.
+ */
+function wordsOfLines(lines: HalfwayLine[], { marks, words }: { marks: Rect[]; words: Rect[] }, box: Box, size: number): Words[][] {
+  const place = (order: HalfwayLine[]) => {
+    const placed = new Map<HalfwayLine, Words[]>();
+    for (const line of order) {
+      const taken = [...marks, ...words, ...[...placed.values()].flat().map(rectOfWords)];
+      const own = placesOfWords(line, size).find(isClearOf(taken, box));
+      if (own) placed.set(line, own);
+    }
+    return placed;
+  };
+  const attempts = [place(lines), place(lines.toReversed())];
+  const best = attempts.find((placed) => placed.size === lines.length) ?? attempts[0];
+  return lines.map((line) => best.get(line) ?? []);
+}
+
+const isClearOf = (others: Rect[], box: Box) => (own: Words[]) => own.map(rectOfWords).every((rect) => (
+  rect.left >= 0 && rect.right <= box.width && !others.some((other) => overlap(rect, other))
+));
+
+const writeLines = (texts: string[], top: number, x: number, size: number, anchor: 'start' | 'end') => texts.map((text, i): Words => (
+  { kind: 'note', text, x, y: top + size * (0.8 + i * 1.2), size, anchor }
+));
+
+function heightsFor({ top, bottom }: HalfwayLine, size: number): number[] {
+  const step = size / 4;
+  const lower = Array.from({ length: Math.max(1, Math.ceil((bottom - top) / step)) }, (_, i) => top + i * step);
+  const higher = Array.from({ length: Math.floor(top / step) }, (_, i) => top - (i + 1) * step);
+  return [...lower, ...higher];
+}
+
+function placesOfWords(line: HalfwayLine, size: number): Words[][] {
+  const { x, title, value, unit } = line;
+  const usual = [title, `${value} ${unit} or fewer`];
+  const shorter = [...wrapText(title, size * 7, size), `${value} or fewer`];
+  const heights = heightsFor(line, size);
+  return [
+    ...[usual, shorter].flatMap((texts) => heights.map((top) => writeLines(texts, top, x - 6, size, 'end'))),
+    ...[usual, shorter].flatMap((texts) => heights.map((top) => writeLines(texts, top, x + 6, size, 'start'))),
+  ];
+}
+
+/** The halfway marks of the passports that a country lets in and of the others, from left to right. A side without passports has none. */
+function halvesOfBothSides({ subject, snapshot }: Scene, data: Dataset, values: number[], placements: Placement[]) {
+  const sides = [{ isLetIn: true, title: 'Half of those let in' }, { isLetIn: false, title: 'Half of those not let in' }];
+  const marks = sides.flatMap(({ isLetIn, title }) => {
+    const isOn = data.codes.map((iso3) => iso3 !== subject && data.letsIn(snapshot, subject, iso3) === isLetIn);
+    if (!isOn.includes(true)) return [];
+    const middle = halfwayIn(values, (i) => (isOn[i] ? 1 : 0));
+    return [{ x: placements[middle].x, title, value: values[middle] }];
+  });
+  return marks.toSorted((a, b) => a.x - b.x).map((mark, i) => ({ ...mark, height: i === 0 ? 0.8 : 0.99 }));
 }
 
 /** Most countries are a hair's breadth here, so the reader's own bar gets a line that can be seen. */

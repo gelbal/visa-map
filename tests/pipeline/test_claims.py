@@ -28,6 +28,14 @@ def test_every_claim_holds():
         ("group-count", 12),
         ("groups-on-the-map", 66.0),
         ("open-hosts-below-median", 40.0),
+        ("schengen-split-passports", 1),
+        ("many-doors-with-schengen", 80.0),
+        ("gap-beyond-schengen", 0),
+        ("flipped-hosts", 48.0),
+        ("flipped-hosts-elsewhere", 40.0),
+        ("flipped-hosts-african", 50.0),
+        ("flipped-hosts-closed-to-top", 20),
+        ("flipped-hosts-with-e-visa", 5),
     ],
 )
 def test_a_claim_that_stops_being_true_stops_the_build(key, value):

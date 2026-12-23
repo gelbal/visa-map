@@ -126,6 +126,11 @@ export class Dataset {
     return direction === 'out' ? this.access(snapshot, iso3, other) : this.access(snapshot, other, iso3);
   }
 
+  /** Whether a country lets a passport in. Its own citizens can always come home. Null when the source cannot tell. */
+  letsIn(snapshot: string, host: Iso3, passport: Iso3): boolean | null {
+    return passport === host || this.opensDoor(this.access(snapshot, passport, host));
+  }
+
   openDoorsOf(snapshot: string, passport: Iso3): Iso3[] {
     return this.codes.filter((destination) => this.opensDoor(this.access(snapshot, passport, destination)));
   }

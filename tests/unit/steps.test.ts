@@ -14,7 +14,7 @@ describe('steps', () => {
   it('follow the storyboard', () => {
     expect(steps.map(({ id }) => id)).toEqual([
       'choose', 'your-doors', 'your-queues', 'two-passports', 'passports-ranked', 'people-ranked',
-      'both-directions', 'two-doors', 'one-way', 'groups', 'groups-on-the-map', 'every-rule',
+      'schengen', 'ranking-flips', 'both-directions', 'two-doors', 'one-way', 'groups', 'groups-on-the-map', 'every-rule',
       'between-groups', 'over-time', 'explore',
     ]);
   });

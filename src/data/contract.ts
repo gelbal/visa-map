@@ -47,6 +47,8 @@ export interface Country {
   name: string;
   region: string;
   subregion: string;
+  /** A member of the Schengen area on the date of the latest snapshot. */
+  schengen: boolean;
   population: number;
   lon: number;
   lat: number;

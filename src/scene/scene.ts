@@ -8,8 +8,10 @@ export const layouts = [
   'by-doors', 'by-people', 'by-balance', 'by-year', 'matrix',
 ] as const;
 export type Layout = (typeof layouts)[number];
+/** Here the height of a bar counts doors, so the colour can say something else. */
+export const barLayouts: readonly Layout[] = ['by-doors', 'by-people'];
 
-export const colours = ['openness', 'access', 'relation', 'comparison', 'community', 'plain'] as const;
+export const colours = ['openness', 'access', 'admission', 'relation', 'comparison', 'community', 'plain'] as const;
 export type Colour = (typeof colours)[number];
 
 /** Out is a country as a passport: where can its citizens go? In is a country as a destination: who may come? */

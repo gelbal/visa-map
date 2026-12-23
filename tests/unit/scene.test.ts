@@ -47,6 +47,10 @@ describe('settle', () => {
     expect(settled({ layout: 'by-doors', snapshot: '2021' }).snapshot).toBe('2021');
     expect(settled({ snapshot: 'no-such-year' }).snapshot).toBe('latest');
   });
+
+  it('asks who is let in from the side of the country, also in a link that asks for the other direction', () => {
+    expect(settled({ subject: 'TGO', layout: 'by-doors', colour: 'admission', direction: 'in' }).direction).toBe('out');
+  });
 });
 
 describe('canShow', () => {

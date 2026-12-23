@@ -2,7 +2,7 @@
 // ABOUTME: A step returns a complete scene, so no step can inherit anything from the one before it.
 import type { Iso3 } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
-import { defaultOther, doorExamples } from './examples.ts';
+import { defaultOther, doorExamples, FLIPPED_HOST, SCHENGEN_HOST } from './examples.ts';
 import { sceneFor, type Scene } from './scene.ts';
 
 export interface Step {
@@ -23,6 +23,8 @@ export const steps: Step[] = [
   },
   { id: 'passports-ranked', scene: (reader) => sceneFor(reader, { layout: 'by-doors' }) },
   { id: 'people-ranked', scene: (reader) => sceneFor(reader, { layout: 'by-people' }) },
+  { id: 'schengen', scene: (reader) => sceneFor(reader, { layout: 'by-doors', colour: 'admission', subject: SCHENGEN_HOST }) },
+  { id: 'ranking-flips', scene: (reader) => sceneFor(reader, { layout: 'by-doors', colour: 'admission', subject: FLIPPED_HOST }) },
   { id: 'both-directions', scene: (reader) => sceneFor(reader, { layout: 'by-balance' }) },
   {
     id: 'two-doors',

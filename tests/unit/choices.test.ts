@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { Dataset } from '../../src/data/dataset.ts';
 import {
-  arrangedAs, arrangements, chooseArrangement, chooseColour, chooseYear, colourNames, startingPoints, type Arranged,
+  arrangedAs, arrangements, chooseArrangement, chooseColour, chooseYear, colourNames, startingPoints, usesDirection, type Arranged,
 } from '../../src/scene/choices.ts';
 import { sceneFor, type Colour } from '../../src/scene/scene.ts';
 import { settle } from '../../src/scene/support.ts';
@@ -22,7 +22,7 @@ describe('choices', () => {
         const second = sceneFor('TUR', { ...first, ...chooseArrangement(first, choice) });
         const settled = settle(second, data);
         expect(settled).toEqual(second);
-        const expected = choice === 'lanes' && colour === 'openness' ? 'by-doors' : choice === 'lanes' && colour.startsWith('community') ? 'by-community' : choice;
+        const expected = choice === 'lanes' && ['openness', 'admission'].includes(colour) ? 'by-doors' : choice === 'lanes' && colour.startsWith('community') ? 'by-community' : choice;
         expect(arrangedAs(settled), `${colour} as ${choice}`).toBe(expected);
         for (const next of colours) {
           const third = sceneFor('TUR', { ...second, ...chooseColour(second, next, data) });
@@ -30,6 +30,15 @@ describe('choices', () => {
         }
       }
     }
+  });
+
+  it('keep who is let in on the bars, and count the doors of the passports there', () => {
+    const togo = sceneFor('TUR', { subject: 'TGO', layout: 'by-doors', colour: 'admission' });
+    for (const choice of ['by-doors', 'by-people'] as const) expect(chooseArrangement(togo, choice)).toMatchObject({ layout: choice, colour: 'admission' });
+    expect(chooseArrangement(togo, 'by-balance').colour).toBe('openness');
+    const ranking = sceneFor('TUR', { layout: 'by-doors', direction: 'in' });
+    expect(chooseColour(ranking, 'admission', data)).toEqual({ layout: 'by-doors', colour: 'admission', direction: 'out' });
+    expect(usesDirection(togo)).toBe(false);
   });
 
   it('compare the reader with whoever they were looking at', () => {

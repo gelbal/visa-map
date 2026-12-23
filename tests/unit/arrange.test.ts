@@ -12,7 +12,7 @@ import { pin, rectOf, rectOfWords } from '../../src/layout/drawing.ts';
 import { overlap, type Rect } from '../../src/layout/labels.ts';
 import { ABSENT, isPresent, TILE } from '../../src/layout/placement.ts';
 import { barAt, nearest, nearestLine, nextBar, nextInDirection, nextNamed } from '../../src/layout/pointing.ts';
-import { doorExamples } from '../../src/scene/examples.ts';
+import { doorExamples, FLIPPED_HOST, SCHENGEN_HOST } from '../../src/scene/examples.ts';
 import { isLit, layouts, sceneFor, type Scene } from '../../src/scene/scene.ts';
 import { steps } from '../../src/scene/steps.ts';
 import { canShow, settle } from '../../src/scene/support.ts';
@@ -85,7 +85,7 @@ describe.each(boxes)('arrange at $width px', (box) => {
   });
 
   it.each(passports)('keeps names off the data and off each other for %s', (reader) => {
-    for (const id of ['passports-ranked', 'people-ranked', 'both-directions', 'two-doors', 'over-time']) {
+    for (const id of ['passports-ranked', 'people-ranked', 'schengen', 'ranking-flips', 'both-directions', 'two-doors', 'over-time']) {
       const step = steps.find((candidate) => candidate.id === id)!;
       const scene = step.scene(reader, data);
       const { placements, words, bottom } = arrange(scene, data, world, box);
@@ -178,8 +178,13 @@ describe.each(boxes)('arrange at $width px', (box) => {
     }
   });
 
+  it('keeps every bar in its place when Togo takes over from Schengen', () => {
+    const placed = (id: string) => arrange(steps.find((step) => step.id === id)!.scene('TUR', data), data, world, box).placements;
+    expect(placed('ranking-flips')).toEqual(placed('schengen'));
+  });
+
   it.each(passports)('names the reader in every chart for %s', (reader) => {
-    for (const id of ['passports-ranked', 'people-ranked', 'both-directions', 'over-time']) {
+    for (const id of ['passports-ranked', 'people-ranked', 'schengen', 'ranking-flips', 'both-directions', 'over-time']) {
       const step = steps.find((candidate) => candidate.id === id)!;
       const { words } = arrange(step.scene(reader, data), data, world, box);
       const [firstWord] = data.country(reader).name.split(' ');
@@ -370,6 +375,28 @@ describe('arrange', () => {
     ]);
   });
 
+  it('says how many doors the passports on each side of a door open, as the findings do', () => {
+    const notes = (id: string) => {
+      const { words } = arrange(steps.find((step) => step.id === id)!.scene('KEN', data), data, world, box);
+      return words.filter(({ kind }) => kind === 'note').map(({ text }) => text);
+    };
+    const { flipped } = findings['flipped-hosts'].detail as { flipped: { iso3: string; letIn: number; keptOut: number }[] };
+    expect(notes('ranking-flips')).toEqual([
+      'Half of those let in', `${flipped[0].letIn} doors or fewer`, 'Half of those not let in', `${flipped[0].keptOut} doors or fewer`,
+    ]);
+    const { withSchengen, without } = (findings['schengen-doors'].detail as { halfway: { withSchengen: number; without: number } }).halfway;
+    expect(notes('schengen')).toEqual([
+      'Half of those not let in', `${without} doors or fewer`, 'Half of those let in', `${withSchengen} doors or fewer`,
+    ]);
+  });
+
+  it('draws one line where a country lets in everybody, or nobody', () => {
+    for (const [subject, note] of [['KEN', 'Half of those let in'], ['AFG', 'Half of those not let in']]) {
+      const { words } = arrange(scene({ layout: 'by-doors', colour: 'admission', subject }), data, world, box);
+      expect(words.filter(({ kind }) => kind === 'note').map(({ text }) => text)).toEqual([note, expect.stringMatching(/^\d+ doors or fewer$/)]);
+    }
+  });
+
   it('names many countries on a map of one region, inside the country where the name fits', () => {
     const { words, placements, over } = arrange(scene({ colour: 'community', focus: 'middle-east' }), data, world, box);
     const names = words.filter(({ kind }) => kind === 'name').map(({ text }) => text);
@@ -543,6 +570,33 @@ describe.each([...boxes, { width: 354, height: 418 }, { width: 284, height: 304 
   });
 });
 
+describe.each([
+  ...boxes, { width: 354, height: 418 }, { width: 284, height: 304 }, { width: 288, height: 281 }, { width: 288, height: 215 },
+])('the lines at half of each side, at $width by $height px', (box) => {
+  const world = projectWorld(topology, countries, { width: box.width, height: Math.round(box.width / 2) });
+  it('are always drawn, and their words stay clear of everything', () => {
+    for (const subject of data.codes) {
+      const { words, under, placements } = arrange(scene({ layout: 'by-doors', colour: 'admission', subject }), data, world, box);
+      const rects = words.map(rectOfWords).map(inside);
+      const own = words.flatMap(({ kind }, i) => (kind === 'note' ? [i] : []));
+      const lines = under.filter(({ kind }) => kind === 'guide').map(({ d }) => d.match(/-?[\d.]+/g)!.map(Number));
+      const sides = new Set(data.codes.filter((iso3) => iso3 !== subject).map((iso3) => data.letsIn('latest', subject, iso3)));
+      expect(lines.length, subject).toBe(sides.size);
+      // The lowest pictures have room for the words of one line only.
+      const isInStory = [SCHENGEN_HOST, FLIPPED_HOST].includes(subject);
+      if (isInStory && box.height >= 280) expect(own.length, subject).toBeGreaterThanOrEqual(lines.length * 2);
+      const strips = lines.map(([x, bottom, , top]) => ({ left: x - 1, right: x + 1, top, bottom }));
+      const drawn = [...placements.map(rectOf), ...strips];
+      for (const i of own) {
+        expect(rects[i].left, `${subject}: ${words[i].text}`).toBeGreaterThanOrEqual(0);
+        expect(rects[i].right, `${subject}: ${words[i].text}`).toBeLessThanOrEqual(box.width);
+        expect(drawn.some((mark) => overlap(rects[i], mark)), `${subject}: ${words[i].text} on a bar or a line`).toBe(false);
+        for (const j of words.keys()) expect(i !== j && overlap(rects[i], rects[j]), `${subject}: ${words[i].text} and ${words[j].text}`).toBe(false);
+      }
+    }
+  }, 20_000);
+});
+
 it('says what a bar is in both directions', () => {
   const captions = (direction: 'out' | 'in') => arrange(scene({ layout: 'by-doors', direction }), data, worlds[0], boxes[0]).words.map(({ text }) => text);
   expect(captions('out')).toContain('Each bar is one passport, fewest doors first');
@@ -614,6 +668,17 @@ describe('factAbout', () => {
     expect(factAbout('FRA', scene({ colour: 'community' }), data)).toBe('Europe group');
     expect(factAbout('IND', scene({ layout: 'by-people' }), data)).toMatch(/^opens \d+ doors, 1\.\d+ billion people$/);
     expect(factAbout('XKX', scene({ layout: 'by-year', colour: 'plain' }), data)).toMatch(/^no visa needed for \d+ places, \d+ in 2018$/);
+  });
+
+  it('says how many doors a passport opens and whether the country lets it in', () => {
+    const togo = scene({ layout: 'by-doors', colour: 'admission', subject: 'TGO' });
+    expect(factAbout('KEN', togo, data)).toBe(`opens ${data.openDoors('latest', 'KEN')} doors, let in by Togo`);
+    expect(factAbout('DEU', togo, data)).toBe(`opens ${data.openDoors('latest', 'DEU')} doors, not let in by Togo`);
+    expect(factAbout('TGO', togo, data)).toBe(`opens ${data.openDoors('latest', 'TGO')} doors, own country`);
+    const schengen = scene({ layout: 'by-doors', colour: 'admission', subject: 'DEU' });
+    expect(factAbout('JPN', schengen, data)).toBe(`opens ${data.openDoors('latest', 'JPN')} doors, let in by all 29 Schengen countries`);
+    expect(factAbout('IND', { ...schengen, layout: 'tiles' }, data)).toBe('Let in by none of the 29 Schengen countries');
+    for (const iso3 of ['DEU', 'FRA']) expect(factAbout(iso3, schengen, data)).toMatch(/, one of the 29 Schengen countries$/);
   });
 
   it('names the group that a country had in the year on the screen', () => {

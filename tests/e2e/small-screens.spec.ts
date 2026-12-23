@@ -19,7 +19,7 @@ for (const [width, height] of [[320, 454], [375, 553], [390, 664], [740, 360]]) 
 
     test('another country leaves the reader where they are', async ({ site }) => {
       await site.goto('?passport=TUR#between-groups');
-      for (const id of ['between-groups', 'over-time', 'one-way']) {
+      for (const id of ['between-groups', 'over-time', 'one-way', 'schengen', 'ranking-flips']) {
         await scrollToStep(site, id);
         await settledPlace(site, 'NZL');
         await expect(figure(site)).toBeVisible();
@@ -145,7 +145,7 @@ for (const [width, height] of [[320, 568], [390, 664]]) {
       await expect(figure(site)).toBeVisible();
       await site.getByRole('button', { name: 'Change the picture' }).tap();
       const controls = site.getByRole('group', { name: 'Controls' });
-      for (const colour of ['Entry rules', 'Number of doors', 'Two passports', 'Groups']) {
+      for (const colour of ['Entry rules', 'Number of doors', 'Who is let in', 'Two passports', 'Groups']) {
         await controls.getByRole('group', { name: 'Colour shows' }).getByRole('radio', { name: colour }).check();
         await settledPlace(site, 'NZL');
         const legend = await site.locator('.legend li').evaluateAll((entries) => Math.max(...entries.map((entry) => entry.getBoundingClientRect().bottom)));

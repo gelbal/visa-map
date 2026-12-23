@@ -24,6 +24,39 @@ DISPLAY_NAMES = {
     "USA": "United States",
 }
 
+# Members of the Schengen area on the date of the latest snapshot. Ireland stays out, and Cyprus has not joined yet.
+SCHENGEN = [
+    "AUT",
+    "BEL",
+    "BGR",
+    "CHE",
+    "CZE",
+    "DEU",
+    "DNK",
+    "ESP",
+    "EST",
+    "FIN",
+    "FRA",
+    "GRC",
+    "HRV",
+    "HUN",
+    "ISL",
+    "ITA",
+    "LIE",
+    "LTU",
+    "LUX",
+    "LVA",
+    "MLT",
+    "NLD",
+    "NOR",
+    "POL",
+    "PRT",
+    "ROU",
+    "SVK",
+    "SVN",
+    "SWE",
+]
+
 # The World Bank publishes no population for these two, so they use the Natural Earth estimate.
 WITHOUT_WORLD_BANK = ["TWN", "VAT"]
 
@@ -51,6 +84,7 @@ def describe(iso3, place, population):
         "name": DISPLAY_NAMES.get(iso3, place["NAME_EN"]),
         "region": place["REGION_UN"],
         "subregion": place["SUBREGION"],
+        "schengen": iso3 in SCHENGEN,
         "population": int(float(place["POP_EST"])) if iso3 in WITHOUT_WORLD_BANK else population[iso3],
         "lon": round(lon, 3),
         "lat": round(lat, 3),

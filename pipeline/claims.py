@@ -21,6 +21,15 @@ CLAIMS = {
     "A few large groups": lambda v: 3 <= v("group-count") <= 6,
     "The groups are stronger than chance": lambda v: v("group-strength") > 0.15,
     "The groups mostly follow the map": lambda v: v("groups-on-the-map") > 66,
+    "The Schengen area opens all of its doors to a passport, or none": lambda v: v("schengen-split-passports") == 0,
+    "Most passports with many doors have the Schengen doors among them": lambda v: v("many-doors-with-schengen") > 90,
+    "The Schengen doors are not the whole difference": lambda v: v("gap-beyond-schengen") > 0,
+    "In most of West and Central Africa, the ranking flips": lambda v: (
+        v("flipped-hosts") > 50 and v("flipped-hosts-elsewhere") < 20
+    ),
+    "Most passports with the most doors open none of the doors there": lambda v: v("flipped-hosts-closed-to-top") > 40,
+    "Most of the countries where it flips offer an e-visa": lambda v: v("flipped-hosts-with-e-visa") > 9,
+    "The countries where it flips mostly let in African passports": lambda v: v("flipped-hosts-african") > 75,
     "Many of the bottom passport's doors are small places": lambda v: (
         v("bottom-passport-small-places") > v("bottom-passport") / 3
     ),

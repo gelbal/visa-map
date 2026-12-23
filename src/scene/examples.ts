@@ -16,6 +16,11 @@ export interface DoorExample {
   iso3: Iso3;
 }
 
+/** Speaks for the Schengen area, whose members all let in the same passports: the one with the most people. */
+export const SCHENGEN_HOST: Iso3 = 'DEU';
+/** The country in West and Central Africa with the widest gap between the passports it lets in and the others. */
+export const FLIPPED_HOST: Iso3 = 'TGO';
+
 /** One country for each kind of open door that a passport has. */
 export function doorExamples(iso3: Iso3, data: Dataset): DoorExample[] {
   const relations = data.relations(LATEST, iso3);

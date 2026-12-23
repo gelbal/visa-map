@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Dataset } from '../../src/data/dataset.ts';
 import { groupName, groupPlace } from '../../src/data/facts.ts';
+import { FLIPPED_HOST, SCHENGEN_HOST } from '../../src/scene/examples.ts';
 import { LATEST } from '../../src/scene/scene.ts';
 import { communities, corrections, countries, findings, matrices, meta } from './real-data.ts';
 
@@ -23,6 +24,32 @@ describe('the story', () => {
     const noVisa = (iso3: string) => data.codes.filter((place) => ['F', 'T'].includes(data.access(LATEST, iso3, place))).length;
     const others = data.codes.filter((iso3) => iso3 !== 'SGP');
     expect(noVisa('SGP')).toBeGreaterThan(Math.max(...others.map(noVisa)));
+  });
+
+  it('can say that Schengen opens all of its doors to a passport or none, whichever member is asked', () => {
+    const members = countries.filter(({ schengen }) => schengen).map(({ iso3 }) => iso3);
+    expect(members).toHaveLength(findings['schengen-doors'].value as number);
+    for (const iso3 of data.codes) expect(new Set(members.map((host) => data.letsIn(LATEST, host, iso3))).size, iso3).toBe(1);
+    // The picture asks one member, and the one with the most people is the best known.
+    const people = (iso3: string) => data.country(iso3).population;
+    expect(members.toSorted((a, b) => people(b) - people(a))[0]).toBe(SCHENGEN_HOST);
+  });
+
+  it('can take Togo as the clearest of the countries that turn the ranking round, and name some around it that do not', () => {
+    const { flipped, others } = findings['flipped-hosts'].detail as { flipped: { iso3: string; letIn: number; keptOut: number }[]; others: string[] };
+    const gaps = flipped.map(({ iso3, letIn, keptOut }) => ({ iso3, gap: keptOut - letIn })).toSorted((a, b) => b.gap - a.gap);
+    expect(gaps[0].iso3).toBe(FLIPPED_HOST);
+    expect(gaps[0].gap).toBeGreaterThan(gaps[1].gap);
+    expect(others).toEqual(expect.arrayContaining(['SEN', 'CPV', 'AGO']));
+  });
+
+  it('can say that Togo lets in every African passport and no other, and name passports with many doors that open none there', () => {
+    const { flipped } = findings['flipped-hosts'].detail as { flipped: { iso3: string }[] };
+    for (const iso3 of data.codes) expect(data.letsIn(LATEST, 'TGO', iso3), iso3).toBe(data.country(iso3).region === 'Africa');
+    for (const top of ['DEU', 'JPN', 'USA']) {
+      expect(doors(top)).toBeGreaterThan(150);
+      for (const { iso3 } of flipped) expect(data.letsIn(LATEST, iso3, top), `${top} in ${iso3}`).toBe(false);
+    }
   });
 
   it('can place India, China, Pakistan and Nigeria in the lower half', () => {

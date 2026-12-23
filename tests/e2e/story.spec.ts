@@ -155,6 +155,24 @@ test('small numbers of things are written as words', async ({ site }) => {
   expect(text.filter((paragraph) => /\d\.\s\d/.test(paragraph))).toEqual([]);
 });
 
+test('the same bars turn from the many doors of Schengen to the few of the passports that Togo lets in', async ({ site }) => {
+  await site.goto('?passport=KEN#schengen');
+  await expectScene(site, /^Bars ranked by how many doors each passport opens, coloured by which passports the Schengen countries let in/);
+  await expect(site.getByText('Let in by Schengen', { exact: true })).toBeVisible();
+  await expect(site.locator('#schengen')).toContainText(/A passport from Kenya opens none of the 29\. With them, and nothing else changed, it would open \d+ doors/);
+  const shape = (iso3: string) => site.locator(`[data-iso3="${iso3}"] .shape`);
+  await expect(shape('JPN')).toHaveAttribute('fill', palette.access.F);
+  await expect(shape('GHA')).toHaveAttribute('fill', palette.access.R);
+  const before = await settledPlace(site, 'GHA');
+
+  await scrollToStep(site, 'ranking-flips');
+  await expectScene(site, /coloured by which passports Togo lets in/);
+  await expect(site.getByText('Let in by Togo', { exact: true })).toBeVisible();
+  await expect(shape('JPN')).toHaveAttribute('fill', palette.access.R);
+  await expect(shape('GHA')).toHaveAttribute('fill', palette.access.F);
+  expectSamePlace(await settledPlace(site, 'GHA'), before);
+});
+
 test('scrolling sets the scene, forwards, backwards and in jumps', async ({ site }) => {
   await site.goto('?passport=TUR');
   await scrollToStep(site, 'people-ranked');
@@ -171,7 +189,7 @@ test('scrolling sets the scene, forwards, backwards and in jumps', async ({ site
 test('every pair of neighbouring scenes is a journey, not a jump', async ({ site }) => {
   await site.goto('?passport=TUR');
   await expect(figure(site)).toBeVisible();
-  const still = ['your-doors', 'between-groups', 'explore'];
+  const still = ['your-doors', 'ranking-flips', 'between-groups', 'explore'];
   for (const { id } of steps.slice(1)) {
     await settledPlace(site, 'BRA');
     const placesOnTheWay = await site.locator('[data-iso3="BRA"]').evaluate(async (country, next) => {

@@ -3,7 +3,7 @@
 import type { Iso3 } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
 import { topPassport } from './examples.ts';
-import { baseScene, LATEST, type Colour, type Direction, type Layout, type Scene, type SceneChange } from './scene.ts';
+import { barLayouts, baseScene, LATEST, type Colour, type Direction, type Layout, type Scene, type SceneChange } from './scene.ts';
 
 /** `lanes` stands for whichever layout sorts countries by the colour on screen. */
 export const arrangements = {
@@ -23,6 +23,7 @@ export type Arranged = keyof typeof arrangements;
 export const colourNames: Partial<Record<Colour, string>> = {
   access: 'Entry rules',
   openness: 'Number of doors',
+  admission: 'Who is let in',
   relation: 'One-way or two-way',
   comparison: 'Two passports',
   community: 'Groups',
@@ -32,6 +33,7 @@ export const directionNames: Record<Direction, string> = { out: 'As a passport',
 
 const laneOf: Record<Colour, Layout> = {
   access: 'by-access',
+  admission: 'by-doors',
   relation: 'by-relation',
   comparison: 'by-comparison',
   community: 'by-community',
@@ -56,13 +58,16 @@ export function arrangedAs({ layout }: Scene): Arranged {
 export function chooseArrangement(scene: Scene, choice: Arranged): SceneChange {
   const colour = scene.colour === 'plain' ? 'openness' : scene.colour;
   if (choice === 'lanes') return { layout: laneOf[colour], colour };
+  if (colour === 'admission' && barLayouts.includes(choice)) return { layout: choice, colour };
   return { layout: choice, colour: chartColour[choice] ?? colour };
 }
 
 export function chooseColour(scene: Scene, colour: Colour, data: Dataset): SceneChange {
+  if (colour === 'admission' && barLayouts.includes(scene.layout)) return { layout: scene.layout, colour, direction: 'out' };
   const isChart = chartColour[scene.layout] !== undefined;
   const layout = isChart ? 'tiles' : lanes.includes(scene.layout) ? laneOf[colour] : scene.layout;
   const other = scene.other ?? (scene.subject === scene.reader ? topPassport(scene.subject, data) : scene.reader);
+  if (colour === 'admission') return { layout, colour, direction: 'out' };
   return colour === 'comparison' ? { layout, colour, other } : { layout, colour };
 }
 

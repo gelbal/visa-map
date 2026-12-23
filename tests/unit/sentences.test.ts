@@ -5,11 +5,11 @@ import { nameInText } from '../../src/data/country-names.ts';
 import { Dataset } from '../../src/data/dataset.ts';
 import { comparisonLabel, groupName, relationLabel, relationSummary, ruleInWords, sceneTitle } from '../../src/data/facts.ts';
 import {
-  closedDoors, comparisonSentence, dateNote, doorsBetweenGroups, groupSentence, inWords, neighbourSentence, spreadOf,
-  rankSentence, refusal, relationSentences, welcomeSentence, yearsSentences,
+  closedDoors, comparisonSentence, dateNote, doorsBetweenGroups, flippedSentence, groupSentence, inWords, neighbourSentence, spreadOf,
+  rankSentence, refusal, relationSentences, schengenSentence, welcomeSentence, yearsSentences,
 } from '../../src/data/sentences.ts';
 import { sceneFor } from '../../src/scene/scene.ts';
-import { asRead, communities, countries, matrices, meta, passports } from './real-data.ts';
+import { asRead, communities, countries, findings, matrices, meta, passports } from './real-data.ts';
 
 const data = new Dataset({ meta, countries, matrices, communities });
 const about = (iso3: string) => ({ name: nameInText(data.country(iso3)), counts: passports.passports[iso3] });
@@ -212,6 +212,7 @@ describe('names that need an article', () => {
     const sentences = [
       ...relationSentences(name, counts), welcomeSentence(name, counts), rankSentence(name, iso3, passports),
       ...yearsSentences(iso3, data).map((sentence) => asRead(sentence, iso3)),
+      asRead(schengenSentence(iso3, data), iso3), asRead(flippedSentence(iso3, ['TGO', 'GHA'], data), iso3),
       groupSentence(name, iso3, data), ...doorsBetweenGroups(name, iso3, data), comparisonSentence(iso3, other, 'latest', data),
       ruleInWords(iso3, other, 'latest', data), ruleInWords(other, iso3, 'latest', data), ruleInWords(iso3, iso3, 'latest', data),
       ruleInWords(iso3, other, '2018', data), ruleInWords(other, iso3, '2019', data),
@@ -219,7 +220,7 @@ describe('names that need an article', () => {
         [relationLabel(relation, sceneFor('TUR', { subject: iso3 }), data), comparisonLabel(relation, comparing, data)]
       )),
       relationSummary(everyPassport, sceneFor('TUR', { subject: iso3 }), data),
-      ...(['access', 'relation', 'comparison'] as const).map((colour) => sceneTitle({ ...comparing, colour }, data)),
+      ...(['access', 'admission', 'relation', 'comparison'] as const).map((colour) => sceneTitle({ ...comparing, colour }, data)),
     ];
     for (const sentence of sentences) {
       for (const { name: plain } of withArticle) {
@@ -236,6 +237,13 @@ describe('sceneTitle', () => {
     expect(title('2026-02')).toMatch(/, Feb 2026$/);
     expect(title('latest')).toMatch(/, Dec 2026$/);
     expect(title('2018')).toMatch(/, 2018$/);
+  });
+
+  it('says that who is let in sets the colour, and what the picture is ordered by', () => {
+    const title = (change: object) => sceneTitle(sceneFor('TUR', { colour: 'admission', subject: 'TGO', ...change }), data);
+    expect(title({ layout: 'map' })).toMatch(/^The world, coloured by which passports Togo lets in, /);
+    expect(title({ layout: 'by-doors' })).toMatch(/^Bars ranked by how many doors each passport opens, coloured by which passports Togo lets in, /);
+    expect(title({ layout: 'by-doors', subject: 'DEU' })).toMatch(/coloured by which passports the Schengen countries let in, /);
   });
 });
 
@@ -289,6 +297,41 @@ describe('the years since 2018', () => {
     expect(records.includes(' lost the most')).toBe(change(iso3) !== smallest);
     const losers = everyPassport.filter((code) => change(code) < 0).length;
     expect(`${own} ${records}`).toContain(`one of only ${inWords(losers)}`);
+  });
+});
+
+describe('the doors of Schengen for the reader', () => {
+  const members = countries.filter(({ schengen }) => schengen).map(({ iso3 }) => iso3);
+  const rankWith = (iso3: string, doors: number) => 1 + everyPassport.filter((other) => other !== iso3 && data.openDoors('latest', other) > doors).length;
+
+  it.each(everyPassport)('are counted for %s', (iso3) => {
+    const sentence = asRead(schengenSentence(iso3, data), iso3);
+    const { out, rank } = passports.passports[iso3];
+    const opened = members.filter((place) => place !== iso3 && data.opensDoor(data.access('latest', iso3, place))).length;
+    if (members.includes(iso3)) {
+      expect(opened).toBe(28);
+      expect(sentence).toMatch(/ is one of the 29, and its passport opens the other 28\.$/);
+    } else if (opened === 29) {
+      expect(sentence).toMatch(/^A passport from .* opens all 29\. /);
+      expect(sentence).toContain(`Without them, and nothing else changed, it would open ${out - 29} doors`);
+      expect(sentence).toMatch(new RegExp(`number ${rankWith(iso3, out - 29)}\\.$`));
+    } else {
+      expect(opened).toBe(0);
+      expect(sentence).toMatch(/^A passport from .* opens none of the 29\. /);
+      expect(sentence).toContain(`With them, and nothing else changed, it would open ${out + 29} doors`);
+      expect(sentence).toMatch(new RegExp(`from number ${rank} to number ${rankWith(iso3, out + 29)}\\.$`));
+    }
+  });
+});
+
+describe('the places that turn the ranking round, for the reader', () => {
+  const hosts = (findings['flipped-hosts'].detail as { flipped: { iso3: string }[] }).flipped.map(({ iso3 }) => iso3);
+
+  it.each(everyPassport)('are counted for %s', (iso3) => {
+    const sentence = asRead(flippedSentence(iso3, hosts, data), iso3);
+    const opened = hosts.filter((host) => host !== iso3 && data.opensDoor(data.access('latest', iso3, host))).length;
+    if (hosts.includes(iso3)) expect(sentence).toMatch(new RegExp(` is one of the 17, and its passport opens ${inWords(opened)} of the other 16\\.$`));
+    else expect(sentence).toMatch(new RegExp(`^A passport from .* opens ${opened === 0 ? 'none' : inWords(opened)} of the 17\\.$`));
   });
 });
 

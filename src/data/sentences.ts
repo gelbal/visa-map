@@ -153,6 +153,27 @@ function superlative(iso3: Iso3, data: Dataset): string {
   return doors > Math.max(...others) ? ', more than any other' : '';
 }
 
+/** What the Schengen area means for one passport: how many doors it adds or would add, and where the passport would stand then. */
+export function schengenSentence(reader: Iso3, data: Dataset): string {
+  const members = data.countries.filter(({ schengen }) => schengen);
+  if (data.country(reader).schengen) return `${READER} is one of the ${members.length}, and its passport opens the other ${members.length - 1}.`;
+  const doors = data.openDoors(LATEST, reader);
+  const rankWith = (count: number) => 1 + data.codes.filter((iso3) => iso3 !== reader && data.openDoors(LATEST, iso3) > count).length;
+  const isLetIn = data.letsIn(LATEST, members[0].iso3, reader);
+  const others = isLetIn ? doors - members.length : doors + members.length;
+  return `A passport from ${READER} opens ${isLetIn ? 'all' : 'none of the'} ${members.length}. ` +
+    `${isLetIn ? 'Without' : 'With'} them, and nothing else changed, it would open ${others} doors instead of ${doors}, ` +
+    `and move from number ${rankWith(doors)} to number ${rankWith(others)}.`;
+}
+
+/** How many of the places that turn the ranking round let the reader in. */
+export function flippedSentence(reader: Iso3, hosts: Iso3[], data: Dataset): string {
+  const opened = hosts.filter((host) => host !== reader && data.letsIn(LATEST, host, reader)).length;
+  const count = opened === 0 ? 'none' : inWords(opened);
+  if (hosts.includes(reader)) return `${READER} is one of the ${hosts.length}, and its passport opens ${count} of the other ${hosts.length - 1}.`;
+  return `A passport from ${READER} opens ${count} of the ${hosts.length}.`;
+}
+
 export function welcomeSentence(name: string, { out, in: letIn }: PassportCounts): string {
   const admits = letIn === 0 ? 'the country lets in nobody without a visa arranged first' : `the country lets in ${plural(letIn, 'passport')}`;
   return `A passport from ${name} opens ${out} doors, and ${admits}.`;

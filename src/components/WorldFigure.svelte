@@ -21,7 +21,7 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   import { cellAt, moveCell, type Cell } from '../layout/matrix.ts';
   import { CODE_SHARE, fitsCode, isLow, isPresent, TILE, toTransform } from '../layout/placement.ts';
   import { barAt, firstPlaced, isArrowKey, isLetter, nearest, nearestLine, nextBar, nextInDirection, nextNamed } from '../layout/pointing.ts';
-  import type { Layout, Scene } from '../scene/scene.ts';
+  import { barLayouts, type Layout, type Scene } from '../scene/scene.ts';
   import FigureWords from './FigureWords.svelte';
   import Legend from './Legend.svelte';
   import MatrixCells from './MatrixCells.svelte';
@@ -49,7 +49,6 @@ ABOUTME: Always animates from what is on screen now, so a new scene can arrive a
   /** The whole world is a little more than twice as wide as it is high. */
   const WORLD_RATIO = 0.5;
   const pathTransform = `scale(${PATH_SCALE})`;
-  const barLayouts: Layout[] = ['by-doors', 'by-people'];
   const layoutsWithoutGaps: Layout[] = [...barLayouts, 'by-year', 'matrix'];
 
   let svg: SVGSVGElement;

@@ -4,6 +4,7 @@ from collections import Counter
 from statistics import median
 
 from pipeline import (
+    admissions,
     chance,
     change,
     comparability,
@@ -318,6 +319,7 @@ def compute(snapshots, table, detected_by_snapshot):
         **destination_findings(snapshots),
         **reciprocity_findings(snapshots),
         **region_findings(snapshots, table),
+        **admissions.compute(snapshots[-1], table),
         **groups.compute(snapshots, detected_by_snapshot),
         **on_the_map.compute(snapshots[-1], detected, table),
         **chance.compute(snapshots[-1], detected),

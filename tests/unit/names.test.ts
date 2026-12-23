@@ -32,6 +32,12 @@ describe('namedIn', () => {
     expect(names({ layout: 'by-doors' })).toEqual(expect.arrayContaining([first('top-passport'), 'AFG']));
   });
 
+  it('names the passports with many doors that break the pattern of a country, and the two ends', () => {
+    const inScene = (id: string) => namedIn(steps.find((step) => step.id === id)!.scene('KEN', data), data);
+    expect(inScene('schengen')).toEqual(['KEN', 'RUS', 'TUR', 'QAT', 'ARE', 'AFG']);
+    expect(inScene('ranking-flips')).toEqual(['KEN', 'TGO', 'SYC', 'MUS', 'ZAF', 'ARE', 'AFG']);
+  });
+
   it('names the countries most people live in where width means people', () => {
     expect(names({ layout: 'by-people' })).toEqual(expect.arrayContaining(['IND', 'CHN', 'USA', 'PAK', 'NGA']));
   });

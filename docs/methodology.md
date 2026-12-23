@@ -132,6 +132,25 @@ An exception is robust if the country lands with its group in at least 70% of th
 
 Eastern Asia is the only subregion with a tie: three of its places are in the Europe group (Japan, South Korea and Taiwan) and three in the Asia group (China, Macao and Mongolia). In a tie, the group with more members worldwide counts as the most common one, so the second three are listed as exceptions. The other choice would list the first three instead, and the share would be the same.
 
+## Who a country lets in
+
+Two scenes ask a country which passports it lets in, and compare how many doors those passports open with the others. Each side is described by its halfway mark: half of its passports open that many doors or fewer. If the number of passports is even, it is the lower of the two in the middle. The country itself is left out of its own count.
+
+**The Schengen area.** Its 29 members apply one list of who needs a visa for a short visit, and in the latest data each passport opens either all of them or none. Citizens of a member count as let in. `countries.json` marks the members on the date of the latest snapshot. Ireland is not one, and Cyprus is not one yet. Five more places let in the same passports as the area does, and they are not counted: Andorra, Cyprus, Monaco, San Marino and Vatican City.
+
+The number of doors a passport would open "with them" or "without them" adds or takes away 29 and changes nothing else. Its place in the ranking then follows from the counts of all others today. It is arithmetic and no forecast: the five places above would probably move with the area, and a country that joins or leaves the list would see other rules change too.
+
+The 29 doors are also part of every count, so some of the difference between the two sides is built in. In the picture the halfway marks are 140 doors and 55. With the 29 left out of every count they are 111 and 55, and the text gives both pairs. With the five other places left out as well they are 107 and 55.
+
+**Where the ranking flips.** A country counts if the passports it lets in have a lower halfway mark than those it does not. "West and Central Africa" is Western Africa and Middle Africa of the United Nations, 25 countries. It holds in 17 of them, and in 11 of the 174 others. A country that lets in everybody or nobody has no two sides, so it cannot count, but it stays in the total: one of the 25 and 11 of the 174.
+
+- **It depends on the e-visa.** An e-visa is not an open door here, and 12 of the 17 offer one to most of the passports they do not let in. If it did count, 13 of the 25 would let in everybody, Togo among them, and the ranking would flip in seven of the other 12. With visa-free entry only, it flips in 19. The page says so next to the claim.
+- **Is it more than chance?** For 15 of the 17, a rank test (Mann-Whitney, with the Benjamini-Hochberg correction for 187 comparisons at 5%) finds the difference too large for chance. The exceptions are DR Congo, which lets in only seven passports, and Gabon. With the much stricter Bonferroni correction only Togo, Benin and Ghana remain. The test treats passports as independent, and they are not: many rules cover a whole union at once.
+- **What it means.** Most of the doors in the 17 are for African passports (360 of 394), and most African passports open few doors. Among African passports alone the two halves are nearly level in most of the 17. So the flip is what openness between African countries looks like in a ranking, and not a preference for passports with few doors. Togo is the plainest example, because it lets in every other African passport and no others.
+- **It is about countries.** The eight others, among them Senegal, Cabo Verde and Angola, let in many passports from everywhere. For passports from outside the region, all doors of the 25 countries added together do not favour those with few doors.
+
+The tests, the other definitions and the counts without the five places were worked out once by hand, and they are not part of the build.
+
 ## The preliminary study of 2014
 
 The first version of this project, published on 7 August 2014, was a preliminary study. It drew groups of countries from a file of visa rules for 232 places. It still runs, and its code and data are in `legacy/2014/`.

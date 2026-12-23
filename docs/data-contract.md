@@ -17,7 +17,8 @@ Country identity is **ISO 3166-1 alpha-3** everywhere (`XKX` for Kosovo). Names 
 - `categories[].opensDoor` is `true`, `false` or `null`. `null` means "cannot say": never count it as open or closed.
 
 ## `countries.json`
-Array ordered the same as every matrix row and column: `{ iso3, iso2, numeric, name, region, subregion, population, lon, lat }`.
+Array ordered the same as every matrix row and column: `{ iso3, iso2, numeric, name, region, subregion, schengen, population, lon, lat }`.
+`schengen` is `true` for the 29 members of the Schengen area on the date of the latest snapshot. Older snapshots have to be checked for themselves: members joined in between.
 `lon` and `lat` are a label point on the main territory, which for Kiribati is Tarawa.
 `numeric` is a three-digit string (`"004"`) that joins to the feature `id` in `src/geometry/world.topo.json`. It is `null` for Kosovo, which has no ISO number: its feature `id` is `XKX`, the same as its `iso3`. The smallest places have no shape in that file, so draw them at `lon` and `lat`.
 
@@ -89,6 +90,15 @@ The build stops when a claim in `pipeline/claims.py` is no longer true. When a h
 | `one-way-pairs` | Percent of country pairs | `mutual`, `oneWay`, `closed` |
 | `region-doors` | Percent of doors in Europe open to African passports | `back`, `regions`, `shares` (passport region by destination region) |
 | `eu-shared-list` | Percent of the 172 non-EU passports that all 27 EU members treat alike. Alike means that all 27 let the passport in visa-free or with an ETA, or that none does. Differences between a visa on arrival, an e-visa and a visa do not count | `alike`, `passports` |
+| `schengen-doors` | Members of the Schengen area, all of which are destinations | `members`, `opensAll` and `opensNone` (passports from outside), `halfway` (doors at the halfway mark `withSchengen`, members included, and `without`) |
+| `schengen-split-passports` | Passports from outside that open some of the Schengen doors and not all | `passports` |
+| `many-doors-with-schengen` | Percent of the passports with more than 100 doors that open the Schengen doors. A member opens those of the other members | `moreThan`, `passports`, `withSchengen` (how many), `without` (which ones) |
+| `gap-beyond-schengen` | Doors at the halfway mark of the passports that open the Schengen doors, minus the same for the others, with the Schengen doors themselves left out on both sides | `withSchengen`, `without` |
+| `flipped-hosts` | Percent of the countries in West and Central Africa (the subregions Western Africa and Middle Africa) that let in passports with fewer doors: at the halfway mark, the passports they let in open fewer doors than the ones they keep out | `flipped` (`iso3`, `in`, `letIn`, `keptOut`), `others`, `countries` |
+| `flipped-hosts-elsewhere` | The same for the rest of the world | `flipped`, `countries` (all others, also those that let in everybody or nobody) |
+| `flipped-hosts-closed-to-top` | How many of the top 50 passports open none of the doors of `flipped-hosts` | `passports` (how many are in the top 50, with ties), `opening` (those that open at least one) |
+| `flipped-hosts-with-e-visa` | How many of the `flipped-hosts` offer an e-visa to more than half of the passports they keep out | `hosts` |
+| `flipped-hosts-african` | Percent of the open doors of `flipped-hosts` that are open to African passports | `african`, `doors` |
 | `group-count`, `ungrouped-count` | Groups, and countries in none | `sizes`, `betweenGroups` (countries below `method-confidence-cutoff`), `countries` |
 | `method-runs` | Times the method is run, each with its own fixed starting point. The best result is kept | |
 | `method-confidence-cutoff` | Share of runs, from 0 to 1, below which a country stands between groups | |
@@ -113,6 +123,8 @@ The build stops when a claim in `pipeline/claims.py` is no longer true. When a h
 | `turkiye` | Doors opened | `rank`, `relations` (lists), `series`, `onlyInByGroup`, `onlyOutByGroup` |
 | `legacy-disagreement` | Percent of corridors where the file of the 2014 study and January 2018 differ. Its snapshot is `2018`, because the file is not published as one | `compared`, `bothOpen`, `onlyIn2014`, `onlyIn2018`, `explained`, `explainedPercentByCause`, `rankAgreement` |
 | `corrected-corridors` | Corridors changed by corrections | `corridors` (all of them), `opened`, `closed`, `baseDate` (of the snapshot they correct), `inForceOnBaseDate` (corridors whose rule had already taken effect by then, so the source had missed it), `checkedUntil` |
+
+The halfway mark of a set of passports is the number of doors that half of them open or fewer. With an even number of passports it is the lower of the two in the middle, so it is always a count that a passport has.
 
 `groups-on-the-map` compares each group with the map:
 

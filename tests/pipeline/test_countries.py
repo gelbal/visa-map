@@ -15,6 +15,7 @@ def test_every_country_has_complete_metadata():
         assert country["population"] > 0
         assert -180 <= country["lon"] <= 180 and -90 <= country["lat"] <= 90
         assert country["region"] in {"Africa", "Americas", "Asia", "Europe", "Oceania"}
+        assert isinstance(country["schengen"], bool)
 
 
 def test_numeric_codes_are_three_digit_strings_and_only_kosovo_has_none():

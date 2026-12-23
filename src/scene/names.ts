@@ -3,10 +3,13 @@
 import type { Iso3 } from '../data/contract.ts';
 import type { Dataset } from '../data/dataset.ts';
 import type { Scene } from './scene.ts';
+import { speaksForSchengen } from './support.ts';
 
 const SMALL_MAP_NAMES = 9;
 const LARGEST_POPULATIONS = 9;
 const OUTLIERS = 4;
+/** How many passports are named that break the pattern of who a country lets in. */
+const OUT_OF_PLACE = 3;
 /** Sources disagree about how open Djibouti is, so it is not an example of anything (see docs/methodology.md). */
 const DISPUTED_RULES: Iso3[] = ['DJI'];
 /** A place with fewer people is hard to find on a world map. The story counts these places with the same limit. */
@@ -25,7 +28,8 @@ const ON_THE_MAP_OF_GROUPS: Iso3[] = ['SGP', 'JPN', 'CHN', 'BRA', 'EGY', 'ISR', 
 /** The reader and the subject come first, so they get the best places. */
 export function namedIn(scene: Scene, data: Dataset): Iso3[] {
   const { reader, subject, other } = scene;
-  return [...new Set([reader, subject, ...(other ? [other] : []), ...notable(scene, data)])];
+  const about = speaksForSchengen(scene, data) ? [] : [subject];
+  return [...new Set([reader, ...about, ...(other ? [other] : []), ...notable(scene, data)])];
 }
 
 function notable(scene: Scene, data: Dataset): Iso3[] {
@@ -38,8 +42,10 @@ function notable(scene: Scene, data: Dataset): Iso3[] {
   };
 
   switch (layout) {
-    case 'by-doors':
-      return [most(doors)[0], most(doors).at(-1)!];
+    case 'by-doors': {
+      const ends = [most(doors)[0], most(doors).at(-1)!];
+      return colour === 'admission' ? [...outOfPlace(scene, data, most(doors)), ...ends] : ends;
+    }
     case 'by-people':
       return most(people).slice(0, LARGEST_POPULATIONS);
     case 'by-balance': {
@@ -76,4 +82,16 @@ function notable(scene: Scene, data: Dataset): Iso3[] {
       }
       return [];
   }
+}
+
+/**
+ * A country usually lets in the passports with many doors, or the ones with few.
+ * These are the ones with the most doors on the side where few are expected.
+ */
+function outOfPlace({ subject, snapshot }: Scene, data: Dataset, ranked: Iso3[]): Iso3[] {
+  const others = ranked.filter((iso3) => iso3 !== subject);
+  const [letIn, keptOut] = [true, false].map((side) => others.filter((iso3) => data.letsIn(snapshot, subject, iso3) === side));
+  if (letIn.length === 0 || keptOut.length === 0) return [];
+  const halfway = (codes: Iso3[]) => data.openDoors(snapshot, codes[Math.floor(codes.length / 2)]);
+  return (halfway(letIn) > halfway(keptOut) ? keptOut : letIn).slice(0, OUT_OF_PLACE);
 }

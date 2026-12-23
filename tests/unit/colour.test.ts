@@ -53,6 +53,22 @@ describe('paintCountries', () => {
     }
   });
 
+  it('paints a passport green if the country lets it in, and grey if not', () => {
+    for (const iso3 of data.codes.filter((code) => !['TUR', 'TGO'].includes(code))) {
+      const isLetIn = data.opensDoor(data.access('latest', iso3, 'TGO'));
+      expect(colourOf(iso3, { layout: 'by-doors', colour: 'admission', subject: 'TGO' }).fill, iso3).toBe(isLetIn ? palette.access.F : palette.access.R);
+    }
+    // Citizens are not kept out of their own country.
+    expect(colourOf('TGO', { colour: 'admission', subject: 'TGO' })).toMatchObject({ fill: palette.access.F, outlined: false, ringed: true });
+  });
+
+  it('marks no single country where one member speaks for all of Schengen', () => {
+    const schengen = { layout: 'by-doors', colour: 'admission', subject: 'DEU' } as const;
+    expect(colourOf('DEU', schengen).ringed).toBe(false);
+    expect(colourOf('DEU', { ...schengen, snapshot: '2024' }).ringed).toBe(true);
+    expect(colourOf('DEU', { ...schengen, colour: 'access' }).ringed).toBe(true);
+  });
+
   it('gives an e-visa a hatch, so it reads as neither open nor closed', () => {
     const paints = paintCountries(sceneFor('IND', { colour: 'access' }), data);
     data.codes.forEach((iso3, i) => {
@@ -100,6 +116,14 @@ describe('legendFor', () => {
       ['Open to both', 'Open to the Netherlands only', 'Open to neither'],
     );
     expect(texts({ layout: 'matrix', colour: 'community' }, 'TUR')).toHaveLength(4);
+  });
+
+  it('says who lets the green passports in, and speaks for all of Schengen where its members agree', () => {
+    expect(texts({ layout: 'by-doors', colour: 'admission', subject: 'TGO' }, 'TUR')).toEqual(['Let in by Togo', 'Not let in']);
+    expect(texts({ layout: 'by-doors', colour: 'admission', subject: 'DEU' }, 'TUR')).toEqual(['Let in by Schengen', 'Not let in']);
+    expect(texts({ layout: 'by-doors', colour: 'admission', subject: 'DEU', snapshot: '2024' }, 'TUR')).toEqual(['Let in by Germany', 'Not let in']);
+    expect(texts({ layout: 'map', colour: 'admission', subject: 'KEN' }, 'TUR')).toEqual(['Let in by Kenya']);
+    expect(texts({ layout: 'map', colour: 'admission', subject: 'AFG' }, 'TUR')).toEqual(['Not let in by Afghanistan']);
   });
 
   it('calls each group by its name', () => {

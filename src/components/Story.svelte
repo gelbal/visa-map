@@ -8,8 +8,8 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
   import { peopleOf } from '../data/facts.ts';
   import type { Site } from '../data/load.ts';
   import {
-    closedDoors, doorsBetweenGroups, exampleSentences, groupSentence, inWords, neighbourSentence, rankSentence, refusal,
-    relationSentences, RUNS_ELSEWHERE, tradeWords, welcomeSentence, yearsSentences,
+    closedDoors, doorsBetweenGroups, exampleSentences, flippedSentence, groupSentence, inWords, listOf, neighbourSentence, rankSentence,
+    refusal, relationSentences, RUNS_ELSEWHERE, schengenSentence, tradeWords, welcomeSentence, yearsSentences,
   } from '../data/sentences.ts';
   import { READER } from '../data/slots.ts';
   import { monthOf, StoryFacts } from '../data/story-facts.ts';
@@ -37,6 +37,13 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
   const opensMost = $derived(facts.first<Balance>('opens-many-admits-few'));
   const asOf = $derived(monthOf(data.snapshot(LATEST).date));
   const favoursByChance = $derived(facts.detail<{ chance: number }>('one-way-favours-more-doors').chance);
+  const manyDoors = $derived(facts.detail<{ moreThan: number; passports: number; withSchengen: number; without: Iso3[] }>('many-doors-with-schengen'));
+  const schengenHalves = $derived(facts.detail<{ halfway: { withSchengen: number; without: number } }>('schengen-doors').halfway);
+  const beyondSchengen = $derived(facts.detail<{ withSchengen: number; without: number }>('gap-beyond-schengen'));
+  const { flipped, countries: countriesThere } = $derived(
+    facts.detail<{ flipped: { iso3: Iso3; letIn: number; keptOut: number }[]; countries: number }>('flipped-hosts'),
+  );
+  const elsewhere = $derived(facts.detail<{ flipped: Iso3[]; countries: number }>('flipped-hosts-elsewhere'));
   const trade = $derived(tradeWords(reader, store.other, data));
 </script>
 
@@ -101,6 +108,47 @@ ABOUTME: Rendered into the HTML at build time, so it reads without JavaScript. N
     Count countries, and the halfway mark is {facts.number('median-passport')} doors. Count people, and it is
     {facts.number('typical-person-passport')} doors. India, China, Pakistan and Nigeria are all below the countries’ halfway mark, and so
     are {facts.percent('people-below-median-passport')} of the world’s people. Many people hold no passport at all, and some hold two.
+  </p>
+</section>
+
+<section id="schengen" data-step>
+  <h2>The Schengen area opens {facts.number('schengen-doors')} doors to a passport, or none</h2>
+  <p>
+    Each bar is one passport again. The Schengen area is {facts.number('schengen-doors')} European countries that share one list of who
+    needs a visa. Green passports get into all of them without one, and grey passports into none.
+  </p>
+  <p>{@render about(schengenSentence(reader, data))}</p>
+  <p>
+    Of the {manyDoors.passports} passports that open more than {manyDoors.moreThan} doors, {manyDoors.withSchengen} are green. The
+    exceptions are {listOf(manyDoors.without, data)}.
+  </p>
+  <p>
+    The gap is wider than these {facts.number('schengen-doors')} doors. Half of the green passports open {schengenHalves.withSchengen} or
+    fewer, and half of the grey ones {schengenHalves.without} or fewer. Leave the {facts.number('schengen-doors')} out, and it is still
+    {beyondSchengen.withSchengen} against {beyondSchengen.without}.
+  </p>
+</section>
+
+<section id="ranking-flips" data-step>
+  <h2>In most of West and Central Africa, the ranking flips</h2>
+  <p>
+    The same bars, now green if Togo lets the passport in. That is every other African passport, and none from elsewhere. Half of the green
+    ones open {flipped[0].letIn} doors or fewer, and half of the grey ones {flipped[0].keptOut} or fewer.
+  </p>
+  <p>
+    Togo is the clearest case. In {flipped.length} of the {countriesThere} countries in West and Central Africa, the passports let in usually
+    open fewer doors than the others. In the rest of the world that is true in {elsewhere.flipped.length} of {elsewhere.countries}.
+    Exceptions in the region include Senegal, Cabo Verde and Angola.
+  </p>
+  <p>
+    {@render about(flippedSentence(reader, flipped.map(({ iso3 }) => iso3), data))} Of the
+    {facts.detail<{ passports: number }>('flipped-hosts-closed-to-top').passports} passports with the most doors,
+    {facts.number('flipped-hosts-closed-to-top')} open none.
+  </p>
+  <p>
+    Across the {flipped.length}, {facts.percent('flipped-hosts-african')} of the open doors are for African passports. An e-visa does not
+    count as an open door here, and {facts.number('flipped-hosts-with-e-visa')} of the {flipped.length} offer one to most of the passports
+    they do not let in.
   </p>
 </section>
 
